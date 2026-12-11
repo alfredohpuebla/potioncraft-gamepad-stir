@@ -105,9 +105,12 @@ internal static class Actions
     }
 
     // ---------- grinding ----------
-    private const float MaxSmashesPerSecond = 12f;
-    private const float MaxPileTicksPerSecond = 80f;
-    private static float smashAcc;
+    // Constant speed: the overall grind status (what the map path shows) grows by
+    // speed * MaxOverallPerSecond each second, whatever the ingredient or phase.
+    // overall = Lerp(leaves, pile, p): pieces feed "leaves", the powder feeds "pile".
+    private const float MaxOverallPerSecond = 0.5f; // 100 % = full grind in 2 s
+    private const int MaxSmashesPerFrame = 4;
+    private static float smashAcc; // grind budget (overall status units) not yet spent
     private static readonly AccessTools.FieldRef<SubstanceGrinding, float> TicksPerformed =
         AccessTools.FieldRefAccess<SubstanceGrinding, float>("grindTicksPerformed");
 
@@ -117,32 +120,38 @@ internal static class Actions
         StackObj stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
         if (stack == null || !(Game.InventoryItemOf(stack) is IngredientSO ingredient)) { smashAcc = 0f; return; }
 
-        // 1) Break the pieces, like hitting them with the pestle.
-        var pieces = stack.itemsFromThisStack.OfType<IngredientFromStack>().Where(p => p != null && !p.IsDestroyed).ToList();
-        if (pieces.Count > 0)
+        var st = ingredient.substanceGrindingSettings;
+        float p = Mathf.Clamp01(st.percentOfSubstanceGrinding);
+        smashAcc += dt * speed * MaxOverallPerSecond;
+
+        // 1) Pieces: smash one whenever the budget covers what that smash adds to the overall status.
+        bool smashed = false;
+        for (int n = 0; n < MaxSmashesPerFrame; n++)
         {
-            smashAcc += dt * speed * MaxSmashesPerSecond;
-            if (smashAcc < 1f) return;
-            var piece = pieces.FirstOrDefault(p => p.CooledDown());
-            if (piece == null) { smashAcc = 1f; return; }
-            smashAcc -= 1f;
-            piece.soundController.OnGrind(1f);
+            var piece = stack.itemsFromThisStack.OfType<IngredientFromStack>()
+                .Where(x => x != null && !x.IsDestroyed)
+                .OrderBy(x => x.currentGrindState)
+                .FirstOrDefault();
+            if (piece == null) break;
+            float delta = (1f - p) * ingredient.GetLeavesGrindingChange(piece.currentGrindState);
+            if (smashAcc < delta) { smashed = true; break; } // wait, keep the budget
+            smashAcc -= delta;
+            if (!smashed) piece.soundController.OnGrind(1f);
             piece.TryToGrind();
             piece.SpawnPhysicalParticlesOnPestleInteraction(hitNotRub: true);
-            stack.UpdateGrindedSubstance();
-            return;
+            smashed = true;
         }
+        if (smashed) { stack.UpdateGrindedSubstance(); return; }
 
-        // 2) Grind the powder (same maths as SubstanceGrinding.TryToGrind, without the pestle-angle factor).
+        // 2) Powder: linear in the pile status (the game's curve is skipped on purpose).
         var sg = stack.substanceGrinding;
-        var st = ingredient.substanceGrindingSettings;
         float full = st.grindTicksToFullGrind;
         ref float done = ref TicksPerformed(sg);
-        if (done >= full) return;
-        float ticks = Mathf.Min(dt * speed * MaxPileTicksPerSecond, full - done);
-        done += ticks;
-        float add = st.grindStatusByPileGrindingCurve.Evaluate(done / full) / st.TotalCurveValue * ticks;
-        sg.CurrentGrindStatus = done >= full ? 1f : Mathf.Min(1f, sg.CurrentGrindStatus + add);
+        if (p <= 0f || sg.CurrentGrindStatus >= 1f || done >= full) { smashAcc = 0f; return; }
+        float pile = Mathf.Min(1f, sg.CurrentGrindStatus + smashAcc / p);
+        smashAcc = 0f;
+        done = pile >= 1f ? full : Mathf.Max(done, pile * full);
+        sg.CurrentGrindStatus = pile;
         stack.UpdateGrindedSubstance();
         if (stack.grindedSubstanceInMortar != null) stack.grindedSubstanceInMortar.animator.Animate(speed);
     }
@@ -247,7 +256,12 @@ internal static class PourPatch
 
     private static bool Prefix(WaterStream __instance)
     {
-        if (!Actions.TryGetPour(out float v) || v <= 0f) return true;
+        if (!Actions.TryGetPour(out float v) || v <= 0f)
+        {
+            if (!Animations.LadleBlocked) return true;
+            Managers.RecipeMap.isMovingByLadleStarted = false; // ladle swinging back after the mod tilted it
+            return false;
+        }
         Managers.RecipeMap.MoveIndicatorByLadle(v);
         Managers.Ingredient.coals.CoolOnPouring(HeatCooling(__instance).Evaluate(v));
         return false;

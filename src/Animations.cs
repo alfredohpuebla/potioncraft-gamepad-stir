@@ -1,0 +1,157 @@
+using HarmonyLib;
+using PotionCraft.ManagersSystem;
+using PotionCraft.ObjectBased.Arm;
+using PotionCraft.ObjectBased.Bellows;
+using PotionCraft.ObjectBased.InteractiveItem;
+using PotionCraft.ObjectBased.Ladle;
+using UnityEngine;
+
+namespace PotionCraftGamepadStir;
+
+/// <summary>
+/// Purely visual: moves the ladle and the bellows while the mod pours / heats.
+/// The game's own effects from that movement are blocked, so the mod stays the only source.
+/// </summary>
+internal static class Animations
+{
+    private const float ReturnTimeout = 4f;
+
+    // ---------- ladle ----------
+    private const float LadleDegPerSecond = 120f;
+    internal static bool LadleDriven;      // the mod is tilting the ladle right now
+    internal static float LadleReleasedAt = -10f; // swinging back: vanilla pouring blocked until it rests
+    internal static bool LadleBlocked =>
+        LadleDriven || (LadleReleasedAt > 0f && Time.time - LadleReleasedAt < ReturnTimeout);
+
+    // ---------- bellows ----------
+    private const float BellowsDegPerSecond = 400f;
+    internal static bool BellowsDriven;
+    internal static float BellowsReleasedAt = -10f;
+    internal static float BellowsPhase;
+    internal static bool BellowsBlocked =>
+        BellowsDriven || (BellowsReleasedAt > 0f && Time.time - BellowsReleasedAt < ReturnTimeout);
+
+    internal static float Signed(float a) => Mathf.DeltaAngle(0f, a);
+
+    internal static float LadleTarget(Ladle ladle, float speed)
+    {
+        float start = PourStart(ladle);
+        float down = Signed(Down(ladle));
+        // slow → just past the pouring point, normal/fast → most of the way down
+        return Mathf.Lerp(start - 4f, down, Mathf.Lerp(0.15f, 0.75f, Mathf.Clamp01(speed)));
+    }
+
+    internal static float Step(float current, float target, float degPerSecond) =>
+        Mathf.MoveTowards(current, target, degPerSecond * Time.deltaTime);
+
+    internal const float LadleSpeed = LadleDegPerSecond;
+    internal const float BellowsSpeed = BellowsDegPerSecond;
+
+    // RotatableItem / WaterStream fields are internal to the game assembly.
+    private static readonly AccessTools.FieldRef<RotatableItem, float> DownF = AccessTools.FieldRefAccess<RotatableItem, float>("downAngle");
+    private static readonly AccessTools.FieldRef<RotatableItem, float> UpF = AccessTools.FieldRefAccess<RotatableItem, float>("upAngle");
+    private static readonly AccessTools.FieldRef<RotatableItem, bool> CwF = AccessTools.FieldRefAccess<RotatableItem, bool>("clockwiseRotation");
+    private static readonly AccessTools.FieldRef<RotatableItem, Transform> PartF = AccessTools.FieldRefAccess<RotatableItem, Transform>("rotatablePart");
+    private static readonly AccessTools.FieldRef<WaterStream, float> PourStartF = AccessTools.FieldRefAccess<WaterStream, float>("pouringStartsAt");
+    internal static float Down(RotatableItem i) => DownF(i);
+    internal static float Up(RotatableItem i) => UpF(i);
+    internal static bool Cw(RotatableItem i) => CwF(i);
+    internal static float Angle(RotatableItem i) => Signed(PartF(i).localEulerAngles.z);
+    internal static float PourStart(Ladle l) => PourStartF(l.waterStream);
+}
+
+[HarmonyPatch(typeof(Ladle), "GetNextAngleWhenNotGrabbed")]
+internal static class LadleAnimPatch
+{
+    private static readonly System.Reflection.MethodInfo SetFluctuation =
+        AccessTools.Method(typeof(Ladle), "SetFluctuationVariables");
+    private static bool logged;
+
+    private static bool Prefix(Ladle __instance, ref float __result)
+    {
+        bool pour = Actions.TryGetPour(out float v) && v > 0f;
+        float current = Animations.Angle(__instance);
+        if (pour)
+        {
+            if (!logged)
+            {
+                logged = true;
+                Plugin.Log.LogInfo($"Ladle angles: up={Animations.Up(__instance)} down={Animations.Down(__instance)} " +
+                                   $"pourStart={Animations.PourStart(__instance)} cw={Animations.Cw(__instance)}");
+            }
+            Animations.LadleDriven = true;
+            __result = Animations.Step(current, Animations.LadleTarget(__instance, v), Animations.LadleSpeed);
+            return false;
+        }
+        if (Animations.LadleDriven)
+        {
+            // released: let it swing back like when you let go of it with the cursor
+            Animations.LadleDriven = false;
+            Animations.LadleReleasedAt = Time.time;
+            SetFluctuation.Invoke(__instance, null);
+        }
+        return true;
+    }
+
+    private static void Postfix(Ladle __instance)
+    {
+        if (!Animations.LadleDriven && Animations.LadleReleasedAt > 0f &&
+            Animations.Angle(__instance) > Animations.PourStart(__instance) + 2f &&
+            Time.time - Animations.LadleReleasedAt > 0.5f)
+            Animations.LadleReleasedAt = -10f; // back above the pouring point: vanilla behaviour again
+    }
+}
+
+[HarmonyPatch(typeof(Arm), "GetNextAngleWhenNotGrabbed")]
+internal static class BellowsAnimPatch
+{
+    private static bool logged;
+
+    private static bool Prefix(Arm __instance, ref float __result)
+    {
+        if (!(__instance is Bellows bellows)) return true;
+        float current = Animations.Angle(bellows);
+        if (Actions.Heating)
+        {
+            if (!logged)
+            {
+                logged = true;
+                Plugin.Log.LogInfo($"Bellows angles: up={Animations.Up(bellows)} down={Animations.Down(bellows)} cw={Animations.Cw(bellows)}");
+            }
+            if (!Animations.BellowsDriven) Animations.BellowsPhase = 0f;
+            Animations.BellowsDriven = true;
+            float speed = Mathf.Clamp01(Actions.Slow ? Plugin.HeatSlow.Value : Plugin.HeatNormal.Value);
+            float hz = 0.5f + 1.5f * speed;            // pumps per second
+            float depth = 0.45f + 0.5f * speed;        // how far it closes
+            Animations.BellowsPhase += Time.deltaTime * hz * 2f * Mathf.PI;
+            float frac = (1f - Mathf.Cos(Animations.BellowsPhase)) * 0.5f * depth;
+            float up = Animations.Signed(Animations.Up(bellows)), down = Animations.Signed(Animations.Down(bellows));
+            __result = Animations.Step(current, Mathf.Lerp(up, down, frac), Animations.BellowsSpeed);
+            return false;
+        }
+        if (Animations.BellowsDriven)
+        {
+            Animations.BellowsDriven = false;
+            Animations.BellowsReleasedAt = Time.time;
+        }
+        else if (Animations.BellowsReleasedAt > 0f && bellows.IsInStaticPosition())
+        {
+            Animations.BellowsReleasedAt = -10f;
+        }
+        return true;
+    }
+}
+
+/// <summary>While the mod moves the bellows, the movement itself must not heat (the mod already does).</summary>
+[HarmonyPatch(typeof(BellowsCoals), "Heat_Update")]
+internal static class BellowsNoVanillaHeatPatch
+{
+    private static readonly AccessTools.FieldRef<BellowsCoals, float> PreviousAngle =
+        AccessTools.FieldRefAccess<BellowsCoals, float>("previousAngle");
+
+    [HarmonyPriority(Priority.First)]
+    private static void Prefix(BellowsCoals __instance)
+    {
+        if (Animations.BellowsBlocked) PreviousAngle(__instance) = __instance.top.rotation.eulerAngles.z;
+    }
+}
