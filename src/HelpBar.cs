@@ -55,7 +55,7 @@ internal class HelpBar
     {
         string slow = Actions.Slow ? " <color=#9fe3a6>(lento)</color>" : "";
         return Join($"{K("R2")} remover", $"{K("L2")} agua", $"{K("R1")} moler", $"{K("2×R1")} vaciar mortero",
-                    $"{K("L1")} lento{slow}", $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
+                    $"{K("↑")} fuelle", $"{K("L1")} lento{slow}", $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
     }
 
     public void OnGUI()

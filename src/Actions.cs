@@ -4,7 +4,10 @@ using PotionCraft.InputSystem;
 using PotionCraft.InventorySystem;
 using PotionCraft.ManagersSystem;
 using PotionCraft.ManagersSystem.RecipeMap;
+using PotionCraft.ManagersSystem.Potion;
+using PotionCraft.ObjectBased.Bellows;
 using PotionCraft.ObjectBased.Cauldron;
+using PotionCraft.ObjectBased.RecipeMap.RecipeMapItem.PathMapItem;
 using PotionCraft.ObjectBased.Ladle;
 using PotionCraft.ObjectBased.Stack;
 using PotionCraft.ObjectBased.Stack.StackItem;
@@ -56,6 +59,8 @@ internal static class Actions
         if (Grinding) Grind(Time.deltaTime, Slow ? Plugin.GrindSlow.Value : Plugin.GrindNormal.Value);
         else smashAcc = 0f;
 
+        UpdateUp(lab, now);
+
         if (!lab) return;
         if (Pad.R3Down) CycleZoom();
         if (Pad.L1 && UnityEngine.InputSystem.Gamepad.current != null)
@@ -64,6 +69,22 @@ internal static class Actions
             if (dpad.left.wasPressedThisFrame) SwitchInventoryTab(GamepadButton.ButtonCode.LB);
             if (dpad.right.wasPressedThisFrame) SwitchInventoryTab(GamepadButton.ButtonCode.RB);
         }
+    }
+
+    // ---------- d-pad up: hold = bellows, tap = upper room ----------
+    public static int UpPulseFrame = -1;
+    private static float upPressTime = -10f;
+    private static bool upWasDown;
+    public static bool Heating { get; private set; }
+
+    private static void UpdateUp(bool lab, float now)
+    {
+        bool up = Pad.DpadUp;
+        if (up && !upWasDown) upPressTime = now;
+        bool longPress = now - upPressTime >= Plugin.BellowsHoldDelayMs.Value / 1000f;
+        if (!up && upWasDown && !longPress && lab) UpPulseFrame = Time.frameCount + 1; // tap: let the game go up
+        upWasDown = up;
+        Heating = lab && up && longPress;
     }
 
     // ---------- stir / pour values used by the patches ----------
@@ -157,6 +178,45 @@ internal static class Actions
             .FirstOrDefault(c => c.isActiveAndEnabled && c.inventoryPanel != null &&
                                  c.inventoryPanel.GetOwner() == Inventory.Owner.Player);
         panel?.OnBumperDowned(dir);
+    }
+}
+
+/// <summary>Bellows: add heat like pumping does (and record it in the recipe the same way).</summary>
+[HarmonyPatch(typeof(BellowsCoals), "Heat_Update")]
+internal static class BellowsPatch
+{
+    private const float MaxHeatPerSecond = 1.5f;
+    private static readonly System.Reflection.MethodInfo SetHeat =
+        AccessTools.PropertySetter(typeof(PotionCraft.ObjectBased.Coals.Coals), "Heat");
+
+    private static void Postfix(BellowsCoals __instance)
+    {
+        if (!Actions.Heating) return;
+        float speed = Actions.Slow ? Plugin.HeatSlow.Value : Plugin.HeatNormal.Value;
+        float add = speed * MaxHeatPerSecond * Time.deltaTime;
+        if (add <= 0f) return;
+        if (Managers.RecipeMap.CanEffectBeCollected())
+            PotionManager.RecipeMarksSubManager.AddBellowsMark(Managers.Potion.recipeMarks.GetMarksList(), add);
+        SetHeat.Invoke(__instance, new object[] { Mathf.Clamp01(__instance.Heat + add) });
+    }
+}
+
+/// <summary>While R1 is held, show the path of what is in the mortar (as if hovering it with the pestle).</summary>
+[HarmonyPatch(typeof(PotionComponentHintPainter), nameof(PotionComponentHintPainter.RepaintPathIfNecessary))]
+internal static class MortarPathPatch
+{
+    private static readonly System.Reflection.MethodInfo InteractWithStack = AccessTools.Method(
+        typeof(PotionComponentHintPainter), "InteractWithStack",
+        new[] { typeof(StackObj), typeof(float), typeof(bool).MakeByRefType() });
+
+    private static bool Prefix(PotionComponentHintPainter __instance)
+    {
+        if (!Plugin.ShowMortarPath.Value || !Pad.R1 || !Game.LabActive()) return true;
+        StackObj stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
+        if (stack == null || !(Game.InventoryItemOf(stack) is IngredientSO)) return true;
+        float time = Settings<RecipeMapManagerPathSettings>.Asset.pathHintFadeOutTimeOnHintChanging;
+        InteractWithStack.Invoke(__instance, new object[] { stack, time, false });
+        return false;
     }
 }
 

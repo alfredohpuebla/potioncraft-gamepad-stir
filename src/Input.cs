@@ -42,6 +42,7 @@ internal static class Pad
         pR1 = R1; pR3 = R3; pSelect = Select; pA = A; pB = B; pStart = Start; pLeft = Left; pRight = Right;
     }
 
+    public static bool DpadUp => UGamepad.current != null && UGamepad.current.dpad.up.isPressed;
     public static bool DpadLeft => UGamepad.current != null && UGamepad.current.dpad.left.isPressed;
     public static bool DpadRight => UGamepad.current != null && UGamepad.current.dpad.right.isPressed;
 }
@@ -140,6 +141,13 @@ internal static class Mask
         private static void Postfix(GamepadDpad __instance)
         {
             var c = Dpad(__instance);
+            if (c == GamepadDpad.DpadCode.Up)
+            {
+                // In the lab the mod owns d-pad up (hold = bellows); a short tap is replayed as a 1-frame press.
+                if (Lab() || Time.frameCount == Actions.UpPulseFrame)
+                    CurrentInput(__instance) = Time.frameCount == Actions.UpPulseFrame;
+                return;
+            }
             if ((c == GamepadDpad.DpadCode.Left || c == GamepadDpad.DpadCode.Right) && Pad.L1 && Lab())
                 CurrentInput(__instance) = false;
         }

@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.0.0";
+    public const string Version = "2.1.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -26,11 +26,15 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<float> PourSlow;
     internal static ConfigEntry<float> GrindNormal;
     internal static ConfigEntry<float> GrindSlow;
+    internal static ConfigEntry<float> HeatNormal;
+    internal static ConfigEntry<float> HeatSlow;
+    internal static ConfigEntry<bool> ShowMortarPath;
 
     internal static ConfigEntry<float> TriggerThreshold;
     internal static ConfigEntry<int> DoubleTapWindowMs;
     internal static ConfigEntry<int> GrindHoldDelayMs;
     internal static ConfigEntry<int> ZoomLevels;
+    internal static ConfigEntry<int> BellowsHoldDelayMs;
 
     private HelpBar helpBar;
     private SettingsPanel settingsPanel;
@@ -54,6 +58,10 @@ public class Plugin : BaseUnityPlugin
         PourSlow = Bind("Pour", "SlowSpeed", 0.1f, "Pouring value with L1 + L2.");
         GrindNormal = Bind("Grind", "NormalSpeed", 0.5f, "Grinding speed with R1 held (1 = 12 hits/s, 80 ticks/s).");
         GrindSlow = Bind("Grind", "SlowSpeed", 0.1f, "Grinding speed with L1 + R1 held.");
+        ShowMortarPath = Config.Bind("Grind", "ShowPathWhileHoldingR1", true,
+            "While R1 is held, the recipe map shows the path of what is in the mortar.");
+        HeatNormal = Bind("Bellows", "NormalSpeed", 0.5f, "Heating speed with d-pad up held (1 = 1.5 heat/s).");
+        HeatSlow = Bind("Bellows", "SlowSpeed", 0.1f, "Heating speed with L1 + d-pad up held.");
 
         TriggerThreshold = Config.Bind("Input", "TriggerThreshold", 0.4f,
             new ConfigDescription("How far a trigger must be pressed to count as held.",
@@ -66,8 +74,12 @@ public class Plugin : BaseUnityPlugin
                 new AcceptableValueRange<int>(50, 600)));
         ZoomLevels = Config.Bind("Input", "ZoomLevels", 4,
             new ConfigDescription("Number of map zoom levels cycled with R3.", new AcceptableValueRange<int>(2, 8)));
+        BellowsHoldDelayMs = Config.Bind("Input", "BellowsHoldDelayMs", 200,
+            new ConfigDescription("In the lab, d-pad up held this long heats; a shorter tap goes to the upper room.",
+                new AcceptableValueRange<int>(80, 600)));
 
-        new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
+        // Patching is delayed until the game is loaded: patching the input classes here (at startup) makes
+        // Mono initialise the game's NewInputWrapper before PlayerInput exists, which breaks all input.
         helpBar = new HelpBar();
         settingsPanel = new SettingsPanel();
         Log.LogInfo($"Gamepad Stir {Version} loaded");
@@ -76,8 +88,21 @@ public class Plugin : BaseUnityPlugin
     private ConfigEntry<float> Bind(string section, string key, float def, string desc) =>
         Config.Bind(section, key, def, new ConfigDescription(desc, new AcceptableValueRange<float>(0f, 1f)));
 
+    private bool patched;
+
     private void Update()
     {
+        if (!patched)
+        {
+            if (!Game.Loaded) return;
+            patched = true;
+            try
+            {
+                new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
+                Log.LogInfo("Patches applied");
+            }
+            catch (System.Exception e) { Log.LogError(e); }
+        }
         Pad.Update();
         Rebinder.TryApply();
         settingsPanel.Update();
@@ -86,6 +111,7 @@ public class Plugin : BaseUnityPlugin
 
     private void OnGUI()
     {
+        if (!patched) return;
         settingsPanel.OnGUI();
         helpBar.OnGUI();
     }
