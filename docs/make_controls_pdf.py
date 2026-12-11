@@ -125,8 +125,8 @@ def build(out):
         "<b>A agarra.</b> Al pulsar A sobre un objeto, se queda agarrado sin mantener el botón. Mientras lo "
         "tienes, el stick izquierdo lo mueve. A otra vez lo suelta.",
         "<b>B</b> deja el objeto o lo devuelve a su sitio, y si no hay nada que hacer, cancela o vuelve atrás.",
-        "<b>X e Y</b> dependen de lo que tengas seleccionado. Sobre todo sirven para echar ingredientes del "
-        "inventario o coger los que están sobre la mesa.",
+        "<b>X e Y</b> son atajos para echar ingredientes: con un ingrediente del inventario o un montón "
+        "seleccionado (en la mesa o en el mortero), X lo echa al mortero e Y al caldero.",
         "<b>R2 mantenido</b> cambia a <i>cursor libre</i>: un cursor normal que mueves con el stick izquierdo, "
         "en vez de saltar de objeto en objeto.",
     ])
@@ -142,8 +142,8 @@ def build(out):
         ["A", "Agarrar / soltar el objeto seleccionado (acción principal).", ""],
         ["B", "Devolver la cuchara o la mano del mortero a su sitio. Con un ingrediente del inventario: echarlo "
               "junto al caldero. Con una poción: ponerla en la balanza. Si no hay nada: atrás o cancelar.", ""],
-        ["X", "Ingrediente del inventario: echarlo al <b>mortero</b>. Montón en la mesa: coger una sola pieza.", ""],
-        ["Y", "Ingrediente del inventario: echarlo al <b>caldero</b>. Montón en la mesa: cogerlo entero.", ""],
+        ["X", "Ingrediente del inventario, o montón en la mesa: echarlo al <b>mortero</b>.", ""],
+        ["Y", "Ingrediente del inventario, o montón en la mesa o <b>en el mortero</b>: echarlo al <b>caldero</b>. Así se pasa lo molido al caldero sin arrastrarlo.", ""],
         ["L1 / R1", "Mantener: zoom del mapa (L1 aleja, R1 acerca). Sobre el inventario o un libro: página "
                     "anterior / siguiente.", "L1: el mod lo usa como «lento»."],
         ["L2", "Mantener: <b>menú radial</b> (libro de recetas, objetivos, talentos, manual, receta legendaria, "
@@ -175,7 +175,8 @@ def build(out):
                      "A → moverla con el stick.",
           "Primero se rompen los trozos y luego se muele el polvo. Cuenta la velocidad y el giro de la mano. "
           "Molerlo solo en parte cambia la longitud del camino."],
-         ["Echar al caldero", "Ingrediente en el inventario → Y.", ""],
+         ["Echar al caldero", "Ingrediente en el inventario → Y. Lo molido: seleccionar lo que hay en el mortero → Y.",
+          "Sin arrastrar nada."],
          ["Calentar", "Seleccionar el fuelle → A → bombear con el stick.", ""]],
         [26 * mm, 72 * mm, W - 98 * mm])]))
 
