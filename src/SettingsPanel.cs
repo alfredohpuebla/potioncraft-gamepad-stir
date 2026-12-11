@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
 using PotionCraft.InputSystem;
@@ -12,49 +13,50 @@ namespace PotionCraftGamepadStir;
 /// <summary>
 /// Mod settings, opened with Select from the game's pause menu. While open, the game gets no gamepad input.
 /// Navigate with d-pad / left stick, change values with left/right, A toggles, B / Select / Start close.
+/// Looks like the game's menus: parchment with the leaf pattern, leaf border, brush stroke on the selected row.
 /// </summary>
 internal class SettingsPanel
 {
     private class Row
     {
         public string Label;
+        public bool Header;
         public Func<string> Value;
-        public Action<int> Change;   // -1 / +1 (with acceleration applied by caller)
-        public Func<float> Fraction; // for the bar; null = toggle
+        public Func<bool> IsOn;          // toggles
+        public Action<int> Change;       // -1 / +1 (times acceleration)
+        public Func<float> Fraction;     // sliders
         public Action<float> SetFraction;
     }
 
     private readonly List<Row> rows = new();
     private bool open;
-    private int sel;
+    private int sel = 1;
     private bool savedGamepadEnabled = true;
     private bool restorePending;
     private float repeatAt;
     private int repeatDir;
     private float heldSince;
 
-    private GUIStyle title, label, value, hint;
-    private Texture2D paperTex, inkTex, selTex;
-    private Font gameFont;
-    private Sprite sprPaper, sprLine, sprKnob, sprCheckOn, sprCheckOff, sprFrame, sprDivider;
-
     public SettingsPanel()
     {
-        AddSlider("Remover", Plugin.StirNormal, 0.01f);
-        AddSlider("Remover lento (L1)", Plugin.StirSlow, 0.005f);
-        AddSlider("Agua", Plugin.PourNormal, 0.01f);
-        AddSlider("Agua lenta (L1)", Plugin.PourSlow, 0.005f);
-        AddSlider("Moler", Plugin.GrindNormal, 0.01f);
-        AddSlider("Moler lento (L1)", Plugin.GrindSlow, 0.005f);
-        AddSlider("Fuelle (↑ mantenido)", Plugin.HeatNormal, 0.01f);
-        AddSlider("Fuelle lento (L1)", Plugin.HeatSlow, 0.005f);
-        AddToggle("Ver el camino del mortero con R1", () => Plugin.ShowMortarPath.Value,
-                  v => Plugin.ShowMortarPath.Value = v);
-        AddToggle("Remover depende del calor", () => !Plugin.StirIgnoresHeat.Value,
-                  v => Plugin.StirIgnoresHeat.Value = !v);
-        AddToggle("Barra de ayuda", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
-        AddToggle("R2 sin cursor libre en el laboratorio", () => Plugin.BlockFreeCursorInLab.Value,
-                  v => Plugin.BlockFreeCursorInLab.Value = v);
+        Header("Remover");
+        Slider("Normal (R2)", Plugin.StirNormal, 0.01f);
+        Slider("Lento (L1 + R2)", Plugin.StirSlow, 0.005f);
+        Toggle("Depende del calor", () => !Plugin.StirIgnoresHeat.Value, v => Plugin.StirIgnoresHeat.Value = !v);
+        Header("Agua");
+        Slider("Normal (L2)", Plugin.PourNormal, 0.01f);
+        Slider("Lento (L1 + L2)", Plugin.PourSlow, 0.005f);
+        Header("Moler");
+        Slider("Normal (R1)", Plugin.GrindNormal, 0.01f);
+        Slider("Lento (L1 + R1)", Plugin.GrindSlow, 0.005f);
+        Toggle("Ver el camino mientras mantienes R1", () => Plugin.ShowMortarPath.Value, v => Plugin.ShowMortarPath.Value = v);
+        Header("Fuelle");
+        Slider("Normal (↑ mantenido)", Plugin.HeatNormal, 0.01f);
+        Slider("Lento (L1 + ↑)", Plugin.HeatSlow, 0.005f);
+        Header("Otros");
+        Toggle("Barra de ayuda", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
+        Toggle("R2 sin cursor libre en el laboratorio", () => Plugin.BlockFreeCursorInLab.Value,
+               v => Plugin.BlockFreeCursorInLab.Value = v);
         rows.Add(new Row
         {
             Label = "Niveles de zoom (R3)",
@@ -65,25 +67,42 @@ internal class SettingsPanel
         });
     }
 
-    private void AddSlider(string name, ConfigEntry<float> e, float step)
+    private void Header(string name) => rows.Add(new Row { Label = name, Header = true });
+
+    private static string Percent(float v)
+    {
+        float p = v * 100f;
+        return (p < 10f && !Mathf.Approximately(p, Mathf.Round(p)) ? p.ToString("0.0") : p.ToString("0")) + " %";
+    }
+
+    private void Slider(string name, ConfigEntry<float> e, float step)
     {
         rows.Add(new Row
         {
             Label = name,
-            Value = () => e.Value < 0.1f ? e.Value.ToString("0.000") : e.Value.ToString("0.00"),
+            Value = () => Percent(e.Value),
             Change = d => e.Value = Mathf.Clamp01((float)Math.Round(e.Value + d * step, 3)),
             Fraction = () => e.Value,
             SetFraction = f => e.Value = Mathf.Clamp01((float)Math.Round(f, 3)),
         });
     }
 
-    private void AddToggle(string name, Func<bool> get, Action<bool> set)
+    private void Toggle(string name, Func<bool> get, Action<bool> set)
     {
-        rows.Add(new Row { Label = name, Value = () => get() ? "Sí" : "No", Change = _ => set(!get()) });
+        rows.Add(new Row { Label = name, IsOn = get, Change = _ => set(!get()) });
     }
 
     private static bool PauseMenuOpen =>
         Game.Loaded && Managers.Menu.CurrentMenu == MenuManager.MenuScreen.Pause;
+
+    // ---------------- input ----------------
+
+    private void Move(int dir)
+    {
+        int i = sel;
+        do { i = (i + dir + rows.Count) % rows.Count; } while (rows[i].Header);
+        sel = i;
+    }
 
     public void Update()
     {
@@ -101,7 +120,8 @@ internal class SettingsPanel
         }
         if (!PauseMenuOpen || Pad.BDown || Pad.SelectDown || Pad.StartDown) { Close(); return; }
 
-        if (Pad.ADown && rows[sel].Fraction == null) rows[sel].Change(1);
+        var row = rows[sel];
+        if (Pad.ADown && row.IsOn != null) row.Change(1);
 
         int vdir = Pad.Up ? -1 : Pad.Down ? 1 : 0;
         int hdir = Pad.Left ? -1 : Pad.Right ? 1 : 0;
@@ -113,13 +133,9 @@ internal class SettingsPanel
         else if (now >= repeatAt) { repeatAt = now + 0.06f; fire = true; }
         if (!fire) return;
 
-        if (vdir != 0) sel = (sel + vdir + rows.Count) % rows.Count;
-        else if (rows[sel].Fraction != null)
-        {
-            int mult = now - heldSince > 1.5f ? 5 : 1; // hold longer = faster
-            rows[sel].Change(hdir * mult);
-        }
-        else if (first) rows[sel].Change(hdir); // toggles: only on the first press
+        if (vdir != 0) Move(vdir);
+        else if (row.Fraction != null) row.Change(hdir * (now - heldSince > 1.5f ? 5 : 1)); // hold longer = faster
+        else if (first) row.Change(hdir); // toggles: only on the first press
     }
 
     private void Open()
@@ -138,6 +154,19 @@ internal class SettingsPanel
         Plugin.Cfg.Save();
     }
 
+    // ---------------- look ----------------
+
+    private static readonly Color Ink = new(0.23f, 0.14f, 0.08f);
+    private static readonly Color InkSoft = new(0.42f, 0.27f, 0.15f);
+    private static readonly Color ValueInk = new(0.5f, 0.2f, 0.08f);
+
+    private bool stylesReady;
+    private GUIStyle title, label, header, value, hint;
+    private Texture2D inkTex, dimTex, paperFallback;
+    private Texture2D paper, borderH, borderV, stroke; // embedded (made from the game's own art)
+    private Font gameFont;
+    private Sprite sprLine, sprKnob, sprCheckOn, sprCheckOff, sprDivider;
+
     private static Texture2D Tex(Color c)
     {
         var t = new Texture2D(1, 1);
@@ -146,10 +175,24 @@ internal class SettingsPanel
         return t;
     }
 
-    // Game look: parchment, brown ink, the game's serif font and a few of its UI sprites.
-    private static readonly Color Ink = new(0.23f, 0.14f, 0.08f);
-    private static readonly Color InkSoft = new(0.42f, 0.27f, 0.15f);
-    private static readonly Color ValueInk = new(0.5f, 0.2f, 0.08f);
+    private static Texture2D LoadEmbedded(string file, bool repeat)
+    {
+        try
+        {
+            var asm = typeof(SettingsPanel).Assembly;
+            string res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(file));
+            if (res == null) return null;
+            using var s = asm.GetManifestResourceStream(res);
+            using var ms = new MemoryStream();
+            s.CopyTo(ms);
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            t.LoadImage(ms.ToArray());
+            t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
+            t.filterMode = FilterMode.Bilinear;
+            return t;
+        }
+        catch (Exception e) { Plugin.Log.LogError(e); return null; }
+    }
 
     private static Sprite FindSprite(Sprite[] all, string name) => all.FirstOrDefault(s => s != null && s.name == name);
 
@@ -165,44 +208,83 @@ internal class SettingsPanel
         GUI.color = old;
     }
 
+    private static void DrawTinted(Rect r, Texture t, Color tint)
+    {
+        var old = GUI.color;
+        GUI.color = tint;
+        GUI.DrawTexture(r, t);
+        GUI.color = old;
+    }
+
     private void EnsureStyles()
     {
-        if (title != null) return;
-        paperTex = Tex(new Color(0.89f, 0.78f, 0.58f, 0.98f));
+        if (stylesReady) return;
+        stylesReady = true;
         inkTex = Tex(Ink);
-        selTex = Tex(new Color(0.55f, 0.36f, 0.18f, 0.16f));
-
+        dimTex = Tex(new Color(0f, 0f, 0f, 0.45f));
+        paperFallback = Tex(new Color(0.9f, 0.8f, 0.6f, 1f));
+        paper = LoadEmbedded("paper.jpg", repeat: true);
+        borderH = LoadEmbedded("border_h.png", repeat: true);
+        borderV = LoadEmbedded("border_v.png", repeat: true);
+        stroke = LoadEmbedded("stroke.png", repeat: false);
         try
         {
             var sprites = Resources.FindObjectsOfTypeAll<Sprite>();
-            sprPaper = FindSprite(sprites, "RecipeBooks Maximized, Minimized Idle Background");
             sprLine = FindSprite(sprites, "Zoom Scroller");
             sprKnob = FindSprite(sprites, "Zoom Scroller Pointer");
             sprCheckOn = FindSprite(sprites, "FollowButton Checkbox Ticked");
             sprCheckOff = FindSprite(sprites, "FollowButton Checkbox Idle");
-            sprFrame = FindSprite(sprites, "RecipeBooks SelectionFrame");
             sprDivider = FindSprite(sprites, "RecipeBooks List Divider") ?? FindSprite(sprites, "MainMenu Divider");
-            gameFont = Resources.FindObjectsOfTypeAll<Font>().FirstOrDefault(f => f.name == "Vollkorn-PC SemiBold")
-                       ?? Resources.FindObjectsOfTypeAll<Font>().FirstOrDefault(f => f.name.StartsWith("Vollkorn"));
-            Plugin.Log.LogInfo($"Panel assets: font={gameFont?.name ?? "-"} paper={sprPaper != null} line={sprLine != null} " +
-                               $"knob={sprKnob != null} check={sprCheckOn != null} frame={sprFrame != null} divider={sprDivider != null}");
+            var fonts = Resources.FindObjectsOfTypeAll<Font>();
+            gameFont = fonts.FirstOrDefault(f => f.name == "Vollkorn-PC SemiBold") ?? fonts.FirstOrDefault(f => f.name.StartsWith("Vollkorn"));
         }
         catch (Exception e) { Plugin.Log.LogError(e); }
+        Plugin.Log.LogInfo($"Panel assets: font={gameFont?.name ?? "-"} paper={paper != null} border={borderH != null && borderV != null} " +
+                           $"stroke={stroke != null} line={sprLine != null} knob={sprKnob != null} check={sprCheckOn != null} divider={sprDivider != null}");
 
         title = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        header = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, fontStyle = FontStyle.Bold };
         label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
         value = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold };
         hint = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, wordWrap = true };
-        foreach (var st in new[] { title, label, value, hint })
+        foreach (var st in new[] { title, header, label, value, hint })
         {
             if (gameFont != null) st.font = gameFont;
             st.normal.textColor = Ink;
         }
+        header.normal.textColor = ValueInk;
         value.normal.textColor = ValueInk;
         hint.normal.textColor = InkSoft;
     }
 
     private static string K(string key) => $"<b><color=#7a2e10>{key}</color></b>";
+
+    /// <summary>Parchment filling r, at the texture's native density (tiled, no stretching).</summary>
+    private void DrawPaper(Rect r, float scale)
+    {
+        if (paper == null) { GUI.DrawTexture(r, paperFallback); return; }
+        GUI.DrawTextureWithTexCoords(r, paper,
+            new Rect(0, 0, r.width / (paper.width * scale), r.height / (paper.height * scale)));
+    }
+
+    /// <summary>The leaf border of the pause screen, around r.</summary>
+    private void DrawBorder(Rect r, float thick)
+    {
+        if (borderH == null || borderV == null)
+        {
+            GUI.DrawTexture(new Rect(r.x - thick, r.y - thick, r.width + 2 * thick, thick), inkTex);
+            GUI.DrawTexture(new Rect(r.x - thick, r.yMax, r.width + 2 * thick, thick), inkTex);
+            GUI.DrawTexture(new Rect(r.x - thick, r.y, thick, r.height), inkTex);
+            GUI.DrawTexture(new Rect(r.xMax, r.y, thick, r.height), inkTex);
+            return;
+        }
+        float hRep = (r.width + 2 * thick) / (borderH.width * thick / borderH.height);
+        float vRep = r.height / (borderV.height * thick / borderV.width);
+        GUI.DrawTextureWithTexCoords(new Rect(r.x - thick, r.y - thick, r.width + 2 * thick, thick), borderH, new Rect(0, 0, hRep, 1));
+        GUI.DrawTextureWithTexCoords(new Rect(r.x - thick, r.yMax, r.width + 2 * thick, thick), borderH, new Rect(0, 0, hRep, 1));
+        GUI.DrawTextureWithTexCoords(new Rect(r.x - thick, r.y, thick, r.height), borderV, new Rect(0, 0, 1, vRep));
+        GUI.DrawTextureWithTexCoords(new Rect(r.xMax, r.y, thick, r.height), borderV, new Rect(0, 0, 1, vRep));
+    }
 
     public void OnGUI()
     {
@@ -212,8 +294,8 @@ internal class SettingsPanel
             {
                 EnsureStyles();
                 hint.fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.height * 0.02f));
-                var r = new Rect(Screen.width * 0.35f, Screen.height * 0.925f, Screen.width * 0.3f, Screen.height * 0.045f);
-                GUI.DrawTexture(r, paperTex);
+                var r = new Rect(Screen.width * 0.36f, Screen.height * 0.925f, Screen.width * 0.28f, Screen.height * 0.042f);
+                DrawPaper(r, Screen.height / 1440f);
                 GUI.Label(r, $"{K("Select")}  ajustes de Gamepad Stir", hint);
             }
             return;
@@ -221,50 +303,56 @@ internal class SettingsPanel
 
         EnsureStyles();
         float h = Screen.height;
-        int fs = Mathf.Max(13, Mathf.RoundToInt(h * 0.022f));
-        title.fontSize = Mathf.RoundToInt(fs * 1.45f);
+        int fs = Mathf.Max(12, Mathf.RoundToInt(h * 0.02f));
+        title.fontSize = Mathf.RoundToInt(fs * 1.55f);
+        header.fontSize = Mathf.RoundToInt(fs * 1.05f);
         label.fontSize = value.fontSize = fs;
-        hint.fontSize = Mathf.RoundToInt(fs * 0.82f);
+        hint.fontSize = Mathf.RoundToInt(fs * 0.85f);
 
-        float rowH = fs * 2.0f;
-        float w = Mathf.Min(Screen.width * 0.9f, fs * 36f);
-        float totalH = rowH * (rows.Count + 3.6f);
+        float rowH = fs * 1.75f, headH = fs * 1.75f;
+        int nHeaders = rows.Count(r => r.Header);
+        float w = Mathf.Min(Screen.width * 0.9f, fs * 34f);
+        float totalH = rowH * (rows.Count - nHeaders) + headH * nHeaders + fs * 7.2f;
         var box = new Rect((Screen.width - w) / 2f, (h - totalH) / 2f, w, totalH);
 
-        // dim the game behind, then parchment with a dark ink border
-        GUI.DrawTexture(new Rect(0, 0, Screen.width, h), Tex2(ref dimTex, new Color(0f, 0f, 0f, 0.45f)));
-        float b = Mathf.Max(2f, fs * 0.15f);
-        GUI.DrawTexture(new Rect(box.x - b, box.y - b, box.width + 2 * b, box.height + 2 * b), inkTex);
-        GUI.DrawTexture(box, paperTex);
-        if (sprPaper != null) DrawSprite(box, sprPaper, new Color(1f, 1f, 1f, 0.55f));
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, h), dimTex);
+        DrawPaper(box, h / 1440f);
+        DrawBorder(box, Mathf.Max(8f, fs * 0.7f));
 
-        var titleRect = new Rect(box.x, box.y + rowH * 0.25f, w, rowH);
+        var titleRect = new Rect(box.x, box.y + fs * 0.6f, w, fs * 2.2f);
         GUI.Label(titleRect, "Gamepad Stir", title);
         if (sprDivider != null)
-            DrawSprite(new Rect(box.x + w * 0.2f, titleRect.yMax + rowH * 0.05f, w * 0.6f, rowH * 0.22f), sprDivider);
+            DrawSprite(new Rect(box.x + w * 0.2f, titleRect.yMax, w * 0.6f, fs * 0.45f), sprDivider);
 
-        float y = box.y + rowH * 1.75f;
-        float pad = fs;
+        float y = titleRect.yMax + fs * 0.6f;
+        float pad = fs * 1.3f;
         for (int i = 0; i < rows.Count; i++)
         {
             var r = rows[i];
+            if (r.Header)
+            {
+                GUI.Label(new Rect(box.x + pad, y, w - pad * 2f, headH * 0.92f), r.Label, header);
+                y += headH;
+                continue;
+            }
             var rr = new Rect(box.x + pad, y, w - pad * 2f, rowH);
             if (i == sel)
             {
-                GUI.DrawTexture(rr, selTex);
-                if (sprFrame != null) DrawSprite(new Rect(rr.x - fs * 0.3f, rr.y, rr.width + fs * 0.6f, rr.height), sprFrame);
+                if (stroke != null) DrawTinted(new Rect(rr.x - fs * 0.6f, rr.y - rowH * 0.05f, rr.width + fs * 1.2f, rowH * 1.1f),
+                                               stroke, new Color(1f, 1f, 1f, 0.32f));
+                else GUI.DrawTexture(rr, Tex2(ref selFallback, new Color(0.55f, 0.36f, 0.18f, 0.16f)));
             }
-            float labelW = rr.width * 0.48f;
-            GUI.Label(new Rect(rr.x + pad * 0.5f, rr.y, labelW, rowH), r.Label, label);
+            float labelW = rr.width * 0.5f;
+            GUI.Label(new Rect(rr.x + fs * 0.8f, rr.y, labelW, rowH), r.Label, label);
             float valueW = fs * 3.6f;
-            var ctrl = new Rect(rr.x + labelW + pad * 0.5f, rr.y, rr.width - labelW - valueW - pad * 1.5f, rowH);
+            var ctrl = new Rect(rr.x + labelW + fs, rr.y, rr.width - labelW - valueW - fs * 2f, rowH);
             if (r.Fraction != null)
             {
                 float f = Mathf.Clamp01(r.Fraction());
-                var line = new Rect(ctrl.x, ctrl.center.y - fs * 0.12f, ctrl.width, fs * 0.24f);
+                var line = new Rect(ctrl.x, ctrl.center.y - fs * 0.11f, ctrl.width, fs * 0.22f);
                 if (sprLine != null) DrawSprite(line, sprLine);
                 else GUI.DrawTexture(new Rect(line.x, line.center.y - 1, line.width, 2), inkTex);
-                float k = fs * 1.0f;
+                float k = fs * 0.95f;
                 var knob = new Rect(line.x + f * line.width - k / 2f, ctrl.center.y - k / 2f, k, k);
                 if (sprKnob != null) DrawSprite(knob, sprKnob);
                 else GUI.DrawTexture(knob, inkTex);
@@ -277,16 +365,16 @@ internal class SettingsPanel
                     r.SetFraction((Event.current.mousePosition.x - line.x) / line.width);
                     Event.current.Use();
                 }
-                GUI.Label(new Rect(rr.xMax - valueW - pad * 0.5f, rr.y, valueW, rowH), r.Value(), value);
+                GUI.Label(new Rect(rr.xMax - valueW - fs * 0.6f, rr.y, valueW, rowH), r.Value(), value);
             }
             else
             {
-                bool on = r.Value() == "Sí";
-                float c = fs * 1.25f;
-                var box2 = new Rect(rr.xMax - c - pad * 0.8f, rr.center.y - c / 2f, c, c);
+                bool on = r.IsOn();
+                float c = fs * 1.2f;
+                var cb = new Rect(rr.xMax - c - fs * 0.9f, rr.center.y - c / 2f, c, c);
                 var spr = on ? sprCheckOn : sprCheckOff;
-                if (spr != null) DrawSprite(box2, spr);
-                else GUI.Label(new Rect(rr.xMax - valueW - pad * 0.5f, rr.y, valueW, rowH), r.Value(), value);
+                if (spr != null) DrawSprite(cb, spr);
+                else GUI.Label(new Rect(rr.xMax - valueW - fs * 0.6f, rr.y, valueW, rowH), on ? "Sí" : "No", value);
                 if (Event.current.type == EventType.MouseDown && rr.Contains(Event.current.mousePosition))
                 {
                     sel = i;
@@ -297,12 +385,12 @@ internal class SettingsPanel
             y += rowH;
         }
         if (sprDivider != null)
-            DrawSprite(new Rect(box.x + w * 0.1f, y + rowH * 0.2f, w * 0.8f, rowH * 0.18f), sprDivider, new Color(1f, 1f, 1f, 0.7f));
-        GUI.Label(new Rect(box.x + pad, y + rowH * 0.45f, w - pad * 2f, rowH * 1.3f),
+            DrawSprite(new Rect(box.x + w * 0.12f, y + fs * 0.5f, w * 0.76f, fs * 0.4f), sprDivider, new Color(1f, 1f, 1f, 0.7f));
+        GUI.Label(new Rect(box.x + pad, y + fs * 0.9f, w - pad * 2f, fs * 2.2f),
                   $"{K("↑/↓")} elegir    {K("←/→")} cambiar (mantén para ir más rápido)    {K("A")} sí/no    {K("B")} cerrar",
                   hint);
     }
 
-    private Texture2D dimTex;
+    private Texture2D selFallback;
     private static Texture2D Tex2(ref Texture2D cache, Color c) => cache ??= Tex(c);
 }
