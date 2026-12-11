@@ -23,7 +23,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
 
     internal static ManualLogSource Log;
 
@@ -37,6 +37,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<InputKey> StirKey;
     internal static ConfigEntry<InputKey> PourKey;
     internal static ConfigEntry<InputKey> SlowKey;
+    internal static ConfigEntry<int> LbDelayMs;
 
     private void Awake()
     {
@@ -54,18 +55,21 @@ public class Plugin : BaseUnityPlugin
             "If false, stirring speed still depends on the coals' heat like in the vanilla game.");
 
         PourNormal = Config.Bind("Pour", "NormalSpeed", 1.0f,
-            new ConfigDescription("Pouring value while holding LT (1 = full stream).",
+            new ConfigDescription("Pouring value while holding R3 (click right stick) (1 = full stream).",
                 new AcceptableValueRange<float>(0f, 1f)));
         PourSlow = Config.Bind("Pour", "SlowSpeed", 0.1f,
-            new ConfigDescription("Pouring value while holding LT + LB.",
+            new ConfigDescription("Pouring value while holding R3 + LB.",
                 new AcceptableValueRange<float>(0f, 1f)));
 
         TriggerThreshold = Config.Bind("Input", "TriggerThreshold", 0.4f,
             new ConfigDescription("How far a trigger must be pressed to count as held.",
                 new AcceptableValueRange<float>(0.05f, 0.95f)));
         StirKey = Config.Bind("Input", "KeyboardStirKey", InputKey.None, "Optional keyboard key that acts like RT.");
-        PourKey = Config.Bind("Input", "KeyboardPourKey", InputKey.None, "Optional keyboard key that acts like LT.");
+        PourKey = Config.Bind("Input", "KeyboardPourKey", InputKey.None, "Optional keyboard key that acts like R3 (pour).");
         SlowKey = Config.Bind("Input", "KeyboardSlowKey", InputKey.None, "Optional keyboard key that acts like LB.");
+        LbDelayMs = Config.Bind("Input", "LbDelayMs", 250,
+            new ConfigDescription("In the lab, LB is held back this long: if you press RT/R3 meanwhile it only acts as the slow modifier, otherwise it is passed to the game (zoom, inventory pages).",
+                new AcceptableValueRange<int>(0, 1000)));
 
         new Harmony(Guid).PatchAll(typeof(Plugin).Assembly);
         Log.LogInfo($"Gamepad Stir {Version} loaded");
@@ -89,13 +93,55 @@ public class Plugin : BaseUnityPlugin
     internal static bool PourHeld()
     {
         var pad = UGamepad.current;
-        return (pad != null && pad.leftTrigger.ReadValue() >= TriggerThreshold.Value) || KeyHeld(PourKey.Value);
+        return (pad != null && pad.rightStickButton.isPressed) || KeyHeld(PourKey.Value);
     }
 
     internal static bool SlowHeld()
     {
         var pad = UGamepad.current;
         return (pad != null && pad.leftShoulder.isPressed) || KeyHeld(SlowKey.Value);
+    }
+
+    private static bool PadLbHeld()
+    {
+        var pad = UGamepad.current;
+        return pad != null && pad.leftShoulder.isPressed;
+    }
+
+    // ---------- deferred LB ----------
+    // In the lab, LB is held back for LbDelayMs. If RT/R3 is pressed meanwhile, LB was the slow
+    // modifier and the game never sees it; otherwise it is replayed to the game.
+
+    internal static bool LbDeferred;
+    internal static float LbDownTime;
+    internal static bool LbPassThrough;
+
+    private void Update()
+    {
+        if (!LbDeferred) return;
+        if (StirHeld() || PourHeld())
+        {
+            LbDeferred = false; // used as modifier
+        }
+        else if (!PadLbHeld())
+        {
+            LbDeferred = false; // quick tap: replay press + release
+            ReplayLbDown();
+            InputManager.GamepadBumperButtonsSubManager.OnBumperUp(GamepadButton.ButtonCode.LB);
+        }
+        else if ((Time.unscaledTime - LbDownTime) * 1000f >= LbDelayMs.Value)
+        {
+            LbDeferred = false; // long hold without trigger: hand it to the game (it gets the release itself)
+            ReplayLbDown();
+        }
+    }
+
+    private static void ReplayLbDown()
+    {
+        LbPassThrough = true;
+        try { InputManager.GamepadBumperButtonsSubManager.OnBumperDown(GamepadButton.ButtonCode.LB); }
+        catch (System.Exception e) { Log.LogError(e); }
+        finally { LbPassThrough = false; }
     }
 
     /// <summary>True when we are in the lab, with no book/menu/dialog on top and input not blocked.</summary>
@@ -163,13 +209,18 @@ internal static class PourPatch
     }
 }
 
-/// <summary>While a trigger is held in the lab, LB is our "slow" modifier: don't let the game use it.</summary>
+/// <summary>In the lab, LB is our "slow" modifier: hold it back from the game (see Plugin.Update).</summary>
 [HarmonyPatch(typeof(InputManager.GamepadBumperButtonsSubManager), nameof(InputManager.GamepadBumperButtonsSubManager.OnBumperDown))]
 internal static class BumperPatch
 {
     private static bool Prefix(GamepadButton.ButtonCode bumperCode)
     {
-        if (bumperCode != GamepadButton.ButtonCode.LB) return true;
-        return !((Plugin.StirHeld() || Plugin.PourHeld()) && Plugin.CanAct());
+        if (bumperCode != GamepadButton.ButtonCode.LB || Plugin.LbPassThrough) return true;
+        if (!Plugin.CanAct()) return true;
+        if (Plugin.StirHeld() || Plugin.PourHeld()) return false; // modifier while already stirring/pouring
+        if (Plugin.LbDelayMs.Value <= 0) return true;
+        Plugin.LbDeferred = true;
+        Plugin.LbDownTime = Time.unscaledTime;
+        return false;
     }
 }
