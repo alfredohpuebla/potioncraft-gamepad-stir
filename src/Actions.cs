@@ -156,11 +156,20 @@ internal static class Actions
         if (stack.grindedSubstanceInMortar != null) stack.grindedSubstanceInMortar.animator.Animate(speed);
     }
 
+    private static readonly AccessTools.FieldRef<StackObj, bool> ThrownNow =
+        AccessTools.FieldRefAccess<StackObj, bool>("isThrownSomewhereRightNow");
+
     private static void EmptyMortarIntoCauldron()
     {
         StackObj stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
-        if (stack == null) return;
-        try { stack.VacuumItem(isPrimaryGrab: false, forceMassModifier: true); }
+        if (stack == null || !(Game.InventoryItemOf(stack) is IngredientSO ingredient)) return;
+        try
+        {
+            // Like the game's "throw to cauldron" (Stack.VacuumItem), but starting from the mortar
+            // instead of the cursor position.
+            ThrownNow(stack) = true;
+            StackThrower.TryThrowToCauldron(stack, stack.transform.position, ingredient);
+        }
         catch (System.Exception e) { Plugin.Log.LogError(e); }
     }
 

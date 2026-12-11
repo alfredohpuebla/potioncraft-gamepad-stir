@@ -35,10 +35,14 @@ internal static class Animations
 
     internal static float LadleTarget(Ladle ladle, float speed)
     {
+        // The ladle rests at 0 and pours past pouringStartsAt; tilt towards the end of its range
+        // on that side (for the ladle that is upAngle, not downAngle).
         float start = PourStart(ladle);
-        float down = Signed(Down(ladle));
-        // slow → just past the pouring point, normal/fast → most of the way down
-        return Mathf.Lerp(start - 4f, down, Mathf.Lerp(0.15f, 0.75f, Mathf.Clamp01(speed)));
+        float up = Signed(Up(ladle)), down = Signed(Down(ladle));
+        float end = Mathf.Sign(up) == Mathf.Sign(start) ? up : down;
+        float past = start + Mathf.Sign(start) * 4f;
+        // slow → just past the pouring point, normal/fast → most of the way
+        return Mathf.Lerp(past, end, Mathf.Lerp(0.15f, 0.75f, Mathf.Clamp01(speed)));
     }
 
     internal static float Step(float current, float target, float degPerSecond) =>
@@ -96,7 +100,7 @@ internal static class LadleAnimPatch
     private static void Postfix(Ladle __instance)
     {
         if (!Animations.LadleDriven && Animations.LadleReleasedAt > 0f &&
-            Animations.Angle(__instance) > Animations.PourStart(__instance) + 2f &&
+            Mathf.Abs(Animations.Angle(__instance)) < Mathf.Abs(Animations.PourStart(__instance)) - 2f &&
             Time.time - Animations.LadleReleasedAt > 0.5f)
             Animations.LadleReleasedAt = -10f; // back above the pouring point: vanilla behaviour again
     }
