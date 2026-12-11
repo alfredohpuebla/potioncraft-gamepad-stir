@@ -49,13 +49,13 @@ internal class SettingsPanel
         Header("Moler");
         Slider("Normal (R1)", Plugin.GrindNormal, 0.01f);
         Slider("Lento (L1 + R1)", Plugin.GrindSlow, 0.005f);
-        Toggle("Ver el camino mientras mantienes R1", () => Plugin.ShowMortarPath.Value, v => Plugin.ShowMortarPath.Value = v);
+        Toggle("Mostrar camino al moler", () => Plugin.ShowMortarPath.Value, v => Plugin.ShowMortarPath.Value = v);
         Header("Fuelle");
         Slider("Normal (↑ mantenido)", Plugin.HeatNormal, 0.01f);
         Slider("Lento (L1 + ↑)", Plugin.HeatSlow, 0.005f);
         Header("Otros");
         Toggle("Barra de ayuda", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
-        Toggle("R2 sin cursor libre en el laboratorio", () => Plugin.BlockFreeCursorInLab.Value,
+        Toggle("Bloquear cursor libre (R2)", () => Plugin.BlockFreeCursorInLab.Value,
                v => Plugin.BlockFreeCursorInLab.Value = v);
         rows.Add(new Row
         {
@@ -244,7 +244,7 @@ internal class SettingsPanel
 
         title = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
         header = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, fontStyle = FontStyle.Bold };
-        label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
+        label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
         value = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold };
         hint = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         foreach (var st in new[] { title, header, label, value, hint })
@@ -342,7 +342,7 @@ internal class SettingsPanel
                                                stroke, new Color(1f, 1f, 1f, 0.32f));
                 else GUI.DrawTexture(rr, Tex2(ref selFallback, new Color(0.55f, 0.36f, 0.18f, 0.16f)));
             }
-            float labelW = rr.width * 0.5f;
+            float labelW = rr.width * 0.52f;
             GUI.Label(new Rect(rr.x + fs * 0.8f, rr.y, labelW, rowH), r.Label, label);
             float valueW = fs * 3.6f;
             var ctrl = new Rect(rr.x + labelW + fs, rr.y, rr.width - labelW - valueW - fs * 2f, rowH);
