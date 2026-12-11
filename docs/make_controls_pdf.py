@@ -86,7 +86,7 @@ def on_page(canvas, doc):
     canvas.saveState()
     canvas.setFont("DV", 7.5)
     canvas.setFillColor(MUTED)
-    canvas.drawString(18 * mm, 10 * mm, "Potion Craft · controles del mando en el laboratorio · Gamepad Stir 2.0")
+    canvas.drawString(18 * mm, 10 * mm, "Potion Craft · controles del mando en el laboratorio · Gamepad Stir 2.1")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{doc.page}")
     canvas.restoreState()
 
@@ -100,7 +100,7 @@ def build(out):
 
     s.append(P("Controles del mando en el laboratorio", H1))
     s.append(P("Potion Craft: Alchemist Simulator, con el mando (8BitDo / estilo Xbox). Qué hace el juego por sí "
-               "solo, qué cambia el mod Gamepad Stir 2.0, la barra de ayuda y los ajustes. "
+               "solo, qué cambia el mod Gamepad Stir 2.1, la barra de ayuda y los ajustes. "
                "Sacado del código del juego, no de la wiki.", SUB))
 
     # ---------- nombres ----------
@@ -152,7 +152,7 @@ def build(out):
         ["L3", "Centrar el mapa en el frasco (indicador).", ""],
         ["R3", "<b>Nada.</b> El juego no lo usa.", "Zoom del mapa por niveles."],
         ["Cruceta", "Cambiar de habitación (arriba / abajo / izquierda / derecha). En menús: cambiar valores.",
-         "L1 + ←/→: pestañas del inventario."],
+         "↑ mantenido: fuelle (toque corto: subir de cuarto). L1 + ←/→: pestañas del inventario."],
         ["Start", "Menú de pausa.", ""],
         ["Select", "Menú de pausa. <b>Hace lo mismo que Start.</b>", "Menú radial. En la pausa: ajustes del mod."],
     ]
@@ -181,7 +181,7 @@ def build(out):
 
     # ---------- mod 2.0 ----------
     s.append(PageBreak())
-    s.append(P("Lo que hace el mod (Gamepad Stir 2.0)", H2))
+    s.append(P("Lo que hace el mod (Gamepad Stir 2.1)", H2))
     s.append(P("Solo actúa en el laboratorio, sin libros ni menús abiertos. No hace falta agarrar nada: mantienes "
                "el botón y el frasco avanza. La cuchara, el cucharón y la mano del mortero que ves no se mueven, "
                "pero el juego apunta los pasos en la receta igual que si lo hicieras a mano."))
@@ -191,18 +191,24 @@ def build(out):
          ["L2 mantenido", "Echar agua", "También enfría las brasas, como el cucharón."],
          ["R1 mantenido", "Moler", "Empieza tras 0,18 s, para que un toque suelto nunca muela. Primero rompe los "
                                    "trozos y luego muele el polvo."],
+         ["R1 (mientras lo mantienes)", "Ver el camino del mortero", "El mapa muestra el camino de lo que hay en el "
+                                       "mortero y se actualiza mientras mueles: suelta cuando esté donde quieres."],
+         ["Cruceta ↑ mantenida", "Fuelle (calentar)", "Se apunta en la receta como el fuelle de verdad. Un toque corto "
+                                                      "sigue subiendo al cuarto de arriba."],
          ["R1 dos toques", "Vaciar el mortero en el caldero", "Lo mismo que seleccionar lo molido y pulsar Y. "
                                                               "No muele nada."],
-         ["L1 + R2 / L2 / R1", "Lo mismo, ultra lento", "L1 se puede pulsar antes o durante."],
+         ["L1 + R2 / L2 / R1 / ↑", "Lo mismo, ultra lento", "L1 se puede pulsar antes o durante."],
          ["R3", "Zoom del mapa por niveles", "Cada pulsación acerca un nivel; desde el máximo vuelve al primero."],
          ["L1 + ← / →", "Pestaña anterior / siguiente del inventario", "Antes iba con L1 / R1."],
          ["Select", "Menú radial", "Antes iba con L2. Se mantiene, eliges con el stick y se abre al soltar."]],
-        [33 * mm, 50 * mm, W - 83 * mm], {i: MOD_BG for i in range(1, 9)}))
+        [37 * mm, 46 * mm, W - 83 * mm], {i: MOD_BG for i in range(1, 11)}))
     s.append(Spacer(1, 4))
     s += bullets([
         "<b>En el laboratorio el juego ya no recibe</b> L1, R1, L2 ni R2 (adiós al zoom con L1/R1 y al cursor libre "
         "con R2). Fuera del laboratorio, y con libros o menús abiertos, todo funciona como en el juego.",
         "<b>Start</b> abre la pausa; Select ya no.",
+        "<b>Cruceta ↑ en el laboratorio:</b> el mod espera 0,2 s para saber si es toque (subir de cuarto) o "
+        "pulsación (fuelle).",
     ])
 
     s.append(P("Barra de ayuda", H2))
@@ -220,11 +226,14 @@ def build(out):
 
     s.append(KeepTogether([P("Ajustes (desde el menú de pausa)", H2), P("Con la pausa abierta (Start), pulsa <b>Select</b>. Se abre el panel del mod; mientras está abierto "
                "el juego no recibe el mando. ↑/↓ elegir, ←/→ cambiar (mantén para ir más rápido), A sí/no, "
-               "B / Select / Start cerrar. Se guarda al cerrar. También funciona con el ratón."), table(
+               "B / Select / Start cerrar. Se guarda al cerrar. También funciona con el ratón. Tiene el aspecto de los "
+               "menús del juego (pergamino, su fuente y sus deslizadores)."), table(
         ["Ajuste", "Por defecto"],
         [["Remover / Remover lento (L1)", "0,50 / 0,050"],
          ["Agua / Agua lenta (L1)", "1,00 / 0,100"],
          ["Moler / Moler lento (L1)", "0,50 / 0,100 (1 = 12 golpes/s y polvo completo en ~1,3 s)"],
+         ["Fuelle / Fuelle lento (L1)", "0,50 / 0,100 (1 = 1,5 de calor por segundo; el calor máximo es 1)"],
+         ["Ver el camino del mortero con R1", "Sí"],
          ["Remover depende del calor", "Sí"],
          ["Barra de ayuda", "Sí"],
          ["R2 sin cursor libre en el laboratorio", "Sí"],
