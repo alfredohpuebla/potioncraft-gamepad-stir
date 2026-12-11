@@ -244,7 +244,12 @@ internal static class StirPatch
 {
     private static void Postfix(Cauldron __instance)
     {
-        if (!Actions.TryGetStir(out float v)) return;
+        if (!Actions.TryGetStir(out float v))
+        {
+            // the spoon was being moved by the mod: its own speed must not stir
+            if (ToolAnimations.SpoonBlocked) { __instance.StirringValue = 0f; __instance.StirringValueSound = 0f; }
+            return;
+        }
         if (!Plugin.StirIgnoresHeat.Value)
         {
             float heat = Settings<RecipeMapManagerIndicatorSettings>.Asset

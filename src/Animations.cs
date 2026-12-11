@@ -4,6 +4,7 @@ using PotionCraft.ObjectBased.Arm;
 using PotionCraft.ObjectBased.Bellows;
 using PotionCraft.ObjectBased.InteractiveItem;
 using PotionCraft.ObjectBased.Ladle;
+using System.Linq;
 using UnityEngine;
 
 namespace PotionCraftGamepadStir;
@@ -158,4 +159,136 @@ internal static class BellowsNoVanillaHeatPatch
     {
         if (Animations.BellowsBlocked) PreviousAngle(__instance) = __instance.top.rotation.eulerAngles.z;
     }
+}
+
+/// <summary>
+/// Spoon and pestle are physics objects: the mod drives their rigidbody velocity towards an
+/// animated target, so they collide and look like they are being used. Their own effects
+/// (vanilla stirring from spoon speed, smashing from pestle hits) are blocked meanwhile.
+/// </summary>
+internal static class ToolAnimations
+{
+    private const float MaxDriveSpeed = 40f;
+    private const float AfterRelease = 0.6f;
+
+    // ---------- spoon ----------
+    internal static bool SpoonDriven;
+    private static float spoonReleasedAt = -10f;
+    private static float spoonPhase, spoonCenterX;
+    internal static bool SpoonBlocked => SpoonDriven || Time.time - spoonReleasedAt < AfterRelease;
+
+    // ---------- pestle ----------
+    internal static bool PestleDriven;
+    private static float pestleReleasedAt = -10f;
+    private static float pestlePhase;
+    private static Vector2 pestleAnchor;
+    internal static bool PestleBlocked => PestleDriven || Time.time - pestleReleasedAt < AfterRelease;
+
+    private static bool loggedSpoon, loggedPestle;
+    private static readonly AccessTools.FieldRef<MovableItem, Rigidbody2D> RbF =
+        AccessTools.FieldRefAccess<MovableItem, Rigidbody2D>("thisRigidbody");
+    private static Rigidbody2D Rb(MovableItem i) => RbF(i);
+
+    public static void Update()
+    {
+        try { UpdateSpoon(); } catch (System.Exception e) { Plugin.Log.LogError(e); SpoonDriven = false; }
+        try { UpdatePestle(); } catch (System.Exception e) { Plugin.Log.LogError(e); PestleDriven = false; }
+    }
+
+    private static void Drive(Rigidbody2D rb, Vector2 target, bool keepVerticalPhysics)
+    {
+        Vector2 v = (target - rb.position) / Mathf.Max(Time.fixedDeltaTime, 0.005f) * 0.5f;
+        v = Vector2.ClampMagnitude(v, MaxDriveSpeed);
+        if (keepVerticalPhysics) v.y = rb.velocity.y;
+        rb.velocity = v;
+        rb.angularVelocity = 0f;
+    }
+
+    private static void UpdateSpoon()
+    {
+        var spoon = Managers.Ingredient.spoon;
+        if (spoon == null) return;
+        bool stir = Actions.TryGetStir(out float v) && v > 0f &&
+                    spoon.SpoonInCauldronPhysics && (SpoonDriven || !spoon.inHand) &&
+                    !ReferenceEquals(Managers.Cursor.grabbedInteractiveItem, spoon);
+        if (stir)
+        {
+            if (!SpoonDriven)
+            {
+                SpoonDriven = true;
+                spoonCenterX = Managers.Ingredient.cauldron.transform.position.x;
+                float d0 = Mathf.Max(spoon.GetSpoonXMovementDistance(), 0.01f);
+                // start the swing where the spoon already is
+                spoonPhase = Mathf.Asin(Mathf.Clamp((spoon.transform.position.x - spoonCenterX) / d0, -1f, 1f));
+                if (!loggedSpoon) { loggedSpoon = true; Plugin.Log.LogInfo($"Spoon anim: xDist={d0:F2}"); }
+            }
+            spoon.inHand = true; // makes the spoon sprite follow its x position, like when dragged
+            float speed = Mathf.Clamp01(v);
+            float hz = 0.3f + 1.2f * speed;
+            float amp = 0.35f + 0.6f * speed;
+            spoonPhase += Time.deltaTime * hz * 2f * Mathf.PI;
+            float d = Mathf.Max(spoon.GetSpoonXMovementDistance(), 0.01f);
+            float x = spoonCenterX + Mathf.Sin(spoonPhase) * d * amp;
+            Drive(Rb(spoon), new Vector2(x, Rb(spoon).position.y), keepVerticalPhysics: true);
+        }
+        else if (SpoonDriven)
+        {
+            SpoonDriven = false;
+            spoonReleasedAt = Time.time;
+            spoon.inHand = false;
+            Rb(spoon).velocity = new Vector2(0f, Rb(spoon).velocity.y);
+        }
+    }
+
+    private static void UpdatePestle()
+    {
+        var pestle = Managers.Ingredient.pestle;
+        if (pestle == null) return;
+        var stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
+        bool grind = Actions.Grinding && stack != null && pestle.PestleInMortar && !pestle.inHand &&
+                     !ReferenceEquals(Managers.Cursor.grabbedInteractiveItem, pestle);
+        if (grind)
+        {
+            var rb = Rb(pestle);
+            float unit = Mathf.Max(pestle.bottomCollider.radius * Mathf.Abs(pestle.transform.lossyScale.x), 0.05f);
+            if (!PestleDriven)
+            {
+                PestleDriven = true;
+                pestleAnchor = rb.position;
+                pestlePhase = 0f;
+                if (!loggedPestle) { loggedPestle = true; Plugin.Log.LogInfo($"Pestle anim: unit={unit:F2} at {pestleAnchor}"); }
+            }
+            float speed = Mathf.Clamp01(Actions.Slow ? Plugin.GrindSlow.Value : Plugin.GrindNormal.Value);
+            bool pieces = stack.itemsFromThisStack.OfType<PotionCraft.ObjectBased.Stack.StackItem.IngredientFromStack>()
+                               .Any(p => p != null && !p.IsDestroyed);
+            Vector2 target;
+            if (pieces)
+            {
+                // pounding: lift and drop
+                pestlePhase += Time.deltaTime * (0.8f + 2.2f * speed) * 2f * Mathf.PI;
+                float lift = (1f - Mathf.Cos(pestlePhase)) * 0.5f * unit * (1.5f + 2f * speed);
+                target = pestleAnchor + Vector2.up * lift;
+            }
+            else
+            {
+                // powder: rub side to side at the bottom
+                pestlePhase += Time.deltaTime * (0.5f + 1.5f * speed) * 2f * Mathf.PI;
+                target = new Vector2(pestleAnchor.x + Mathf.Sin(pestlePhase) * unit * (1f + 1.5f * speed), rb.position.y);
+            }
+            Drive(rb, target, keepVerticalPhysics: !pieces);
+        }
+        else if (PestleDriven)
+        {
+            PestleDriven = false;
+            pestleReleasedAt = Time.time;
+            Rb(pestle).velocity = Vector2.zero;
+        }
+    }
+}
+
+/// <summary>Pestle hits from the animation must not smash pieces on their own.</summary>
+[HarmonyPatch(typeof(PotionCraft.ObjectBased.Stack.StackItem.IngredientFromStack), nameof(PotionCraft.ObjectBased.Stack.StackItem.IngredientFromStack.Smash))]
+internal static class NoSmashWhileAnimatedPatch
+{
+    private static bool Prefix() => !ToolAnimations.PestleBlocked;
 }
