@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.4.0";
+    public const string Version = "2.4.1";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -80,8 +80,8 @@ public class Plugin : BaseUnityPlugin
 
         // Patching is delayed until the game is loaded: patching the input classes here (at startup) makes
         // Mono initialise the game's NewInputWrapper before PlayerInput exists, which breaks all input.
-        helpBar = new HelpBar();
         settingsPanel = new SettingsPanel();
+        helpBar = new HelpBar(settingsPanel);
         Log.LogInfo($"Gamepad Stir {Version} loaded");
     }
 

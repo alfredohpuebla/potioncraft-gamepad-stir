@@ -163,8 +163,8 @@ internal class SettingsPanel
     private bool stylesReady;
     private GUIStyle title, label, header, value, hint;
     private Texture2D inkTex, dimTex, paperFallback;
-    private Texture2D paper, borderH, borderV, stroke; // embedded (made from the game's own art)
-    private Font gameFont;
+    internal Texture2D paper, borderH, borderV, stroke; // embedded (made from the game's own art)
+    internal Font gameFont;
     private Sprite sprLine, sprKnob, sprCheckOn, sprCheckOff, sprDivider;
 
     private static Texture2D Tex(Color c)
@@ -208,7 +208,7 @@ internal class SettingsPanel
         GUI.color = old;
     }
 
-    private static void DrawTinted(Rect r, Texture t, Color tint)
+    internal static void DrawTinted(Rect r, Texture t, Color tint)
     {
         var old = GUI.color;
         GUI.color = tint;
@@ -216,7 +216,7 @@ internal class SettingsPanel
         GUI.color = old;
     }
 
-    private void EnsureStyles()
+    internal void EnsureStyles()
     {
         if (stylesReady) return;
         stylesReady = true;
@@ -260,7 +260,7 @@ internal class SettingsPanel
     private static string K(string key) => $"<b><color=#7a2e10>{key}</color></b>";
 
     /// <summary>Parchment filling r, at the texture's native density (tiled, no stretching).</summary>
-    private void DrawPaper(Rect r, float scale)
+    internal void DrawPaper(Rect r, float scale)
     {
         if (paper == null) { GUI.DrawTexture(r, paperFallback); return; }
         GUI.DrawTextureWithTexCoords(r, paper,

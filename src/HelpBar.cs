@@ -15,10 +15,8 @@ namespace PotionCraftGamepadStir;
 internal class HelpBar
 {
     private GUIStyle style;
-    private Texture2D bg;
     private int styleForHeight;
 
-    private static string K(string key) => $"<b><color=#ffd27a>{key}</color></b>";
     private static string Join(params string[] parts) => string.Join("   ", parts);
 
     private static string ContextHint()
@@ -51,12 +49,36 @@ internal class HelpBar
         }
     }
 
+    // ---- look: same parchment, leaf strip and font as the settings panel ----
+    private const string KeyCol = "#7a2e10";
+    private const string DimCol = "#a08d73";
+    private const string ActiveCol = "#2f6b1f";
+    private static string K(string key) => $"<b><color={KeyCol}>{key}</color></b>";
+
+    /// <summary>A mod action: highlighted while in use, faded when it can do nothing right now.</summary>
+    private static string Act(string key, string what, bool available, bool active)
+    {
+        if (active) return $"<b><color={ActiveCol}>{key} {what}</color></b>";
+        if (!available) return $"<color={DimCol}><b>{key}</b> {what}</color>";
+        return $"{K(key)} {what}";
+    }
+
     private static string ModHint()
     {
-        string slow = Actions.Slow ? " <color=#9fe3a6>(lento)</color>" : "";
-        return Join($"{K("R2")} remover", $"{K("L2")} agua", $"{K("R1")} moler", $"{K("2×R1")} vaciar mortero",
-                    $"{K("↑")} fuelle", $"{K("L1")} lento{slow}", $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
+        var stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
+        bool mortarFull = stack != null;
+        bool stirring = Actions.TryGetStir(out _), pouring = Actions.TryGetPour(out _);
+        string slow = Actions.Slow ? $"<b><color={ActiveCol}>L1 lento</color></b>" : $"{K("L1")} lento";
+        return Join(Act("R2", "remover", true, stirring),
+                    Act("L2", "agua", true, pouring),
+                    Act("R1", "moler", mortarFull, Actions.Grinding),
+                    Act("2×R1", "vaciar mortero", mortarFull, false),
+                    Act("↑", "fuelle", true, Actions.Heating),
+                    slow, $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
     }
+
+    private readonly SettingsPanel look;
+    public HelpBar(SettingsPanel look) => this.look = look;
 
     public void OnGUI()
     {
@@ -65,31 +87,39 @@ internal class HelpBar
         int h = Screen.height;
         if (style == null || styleForHeight != h)
         {
+            look.EnsureStyles();
             styleForHeight = h;
-            bg = new Texture2D(1, 1);
-            bg.SetPixel(0, 0, new Color(0.08f, 0.06f, 0.1f, 0.72f));
-            bg.Apply();
             style = new GUIStyle(GUI.skin.label)
             {
                 richText = true,
-                fontSize = Mathf.Max(12, Mathf.RoundToInt(h * 0.017f)),
+                fontSize = Mathf.Max(12, Mathf.RoundToInt(h * 0.018f)),
                 alignment = TextAnchor.MiddleCenter,
                 wordWrap = false,
             };
-            style.normal.textColor = new Color(0.95f, 0.93f, 0.9f);
+            if (look.gameFont != null) style.font = look.gameFont;
+            style.normal.textColor = new Color(0.23f, 0.14f, 0.08f);
         }
 
         string ctx = ContextHint();
         string mod = ModHint();
-        float pad = h * 0.006f;
-        float lineH = style.fontSize * 1.6f;
+        float pad = h * 0.005f;
+        float lineH = style.fontSize * 1.55f;
         float wCtx = style.CalcSize(new GUIContent(ctx)).x;
         float wMod = style.CalcSize(new GUIContent(mod)).x;
-        bool oneLine = wCtx + wMod + h * 0.06f < Screen.width;
-        string text = oneLine ? ctx + "      <color=#7d6f8f>|</color>      " + mod : ctx + "\n" + mod;
+        bool oneLine = wCtx + wMod + h * 0.08f < Screen.width;
+        string sep = $"      <color={DimCol}>•</color>      ";
+        string text = oneLine ? ctx + sep + mod : ctx + "\n" + mod;
         float barH = (oneLine ? lineH : lineH * 2f) + pad * 2f;
+        float edge = Mathf.Max(6f, h * 0.012f);
         var rect = new Rect(0, h - barH, Screen.width, barH);
-        GUI.DrawTexture(rect, bg);
+
+        look.DrawPaper(rect, h / 1440f);
+        // leaf strip along the top edge, like the frame of the pause screen
+        if (look.borderH != null)
+        {
+            float rep = Screen.width / (look.borderH.width * edge / look.borderH.height);
+            GUI.DrawTextureWithTexCoords(new Rect(0, rect.y - edge, Screen.width, edge), look.borderH, new Rect(0, 0, rep, 1));
+        }
         GUI.Label(rect, text, style);
     }
 }
