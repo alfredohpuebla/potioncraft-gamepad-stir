@@ -1,29 +1,34 @@
 # Potion Craft – Gamepad Stir
 
-Mod de BepInEx 5 para *Potion Craft: Alchemist Simulator*. Con el mando, remueve el caldero y echa
-agua con el cucharón con solo mantener un gatillo, sin tener que agarrar la cuchara o el cucharón.
+Mod de BepInEx 5 para *Potion Craft: Alchemist Simulator*. Con el mando, remueve, echa agua y muele
+manteniendo un botón, sin agarrar la cuchara, el cucharón ni la mano del mortero. Añade además una barra
+de ayuda y un panel de ajustes. Guía completa en `docs/controles-laboratorio.pdf` (la genera
+`docs/make_controls_pdf.py`).
 
-| Mando | Acción |
+| Mando (en el laboratorio) | Acción |
 |---|---|
-| RT mantenido | Remover (velocidad normal) |
-| LB + RT | Remover ultra lento |
-| R3 (hundir el stick derecho) mantenido | Echar agua (velocidad normal) |
-| LB + R3 | Echar agua ultra lento |
+| R2 mantenido | Remover |
+| L2 mantenido | Echar agua |
+| R1 mantenido | Moler (empieza tras `GrindHoldDelayMs`, para que un toque suelto no muela) |
+| R1 dos toques | Vaciar el mortero en el caldero |
+| L1 + R2 / L2 / R1 | Lo mismo, ultra lento |
+| R3 | Zoom del mapa por niveles (desde el máximo vuelve al primero) |
+| L1 + ← / → | Pestañas del inventario |
+| Select | Menú radial (en todo el juego; antes iba con L2) |
+| Select en la pausa | Panel de ajustes del mod |
 
-Solo funciona en el laboratorio y sin ningún libro ni menú abierto. LT no se toca, porque el juego lo
-usa para el menú radial, y R3 es el único botón que el juego no usa.
+En el laboratorio, sin menús abiertos, el juego no recibe L1, R1, L2 ni R2. Start abre la pausa y
+Select ya no.
 
-LB en el laboratorio: el mod lo retiene `LbDelayMs` (250 ms). Si en ese tiempo pulsas RT o R3, LB
-solo sirve para ir lento y el juego no lo recibe; así puedes pulsar LB primero y empezar ya en lento.
-Si no, el juego recibe LB con ese retraso (zoom del mapa, páginas del inventario). Si pulsas LB
-cuando ya estás removiendo, pasa a lento al momento.
-
-Los pasos quedan apuntados en la receta igual que si lo hicieras a mano.
-
-Cómo funciona: el remover cambia el valor `Cauldron.StirringValue` (sigue dependiendo del calor de
-las brasas, igual que en el juego normal). El agua llama a `RecipeMapManager.MoveIndicatorByLadle`,
-que es lo mismo que hace el cucharón cuando vierte, incluido el enfriamiento de las brasas.
-No se mueve la cuchara ni el cucharón que se ven en pantalla.
+Cómo funciona por dentro:
+- **Remover:** cambia `Cauldron.StirringValue`.
+- **Agua:** llama a `RecipeMapManager.MoveIndicatorByLadle`, lo mismo que hace el cucharón al verter.
+- **Moler:** `IngredientFromStack.TryToGrind` para los trozos, y las mismas cuentas que
+  `SubstanceGrinding` para el polvo.
+- **Vaciar el mortero:** `Stack.VacuumItem` con el modificador de «todo», que es lo que hace Y en el juego.
+- **Botones que no recibe el juego:** postfix de `UpdateGamepadInput` en `GamepadButton`, `GamepadTrigger`
+  y `GamepadDpad`.
+- **Menú radial a Select:** se cambian las teclas de `Commands.showRadialMenu` y `Commands.gamepadMenu`.
 
 ## Instalación (Linux + Proton)
 1. Descomprime BepInEx 5 (win_x64) en la carpeta del juego.
@@ -31,10 +36,9 @@ No se mueve la cuchara ni el cucharón que se ven en pantalla.
 3. Ejecuta `./deploy.sh` (necesita el SDK de .NET 8 en `~/.dotnet`).
 
 ## Configuración
-Al arrancar el juego por primera vez se crea `BepInEx/config/alfredo.potioncraft.gamepadstir.cfg`:
-- `Stir.NormalSpeed` (0.5), `Stir.SlowSpeed` (0.05), `Stir.IgnoreHeat` (false)
-- `Pour.NormalSpeed` (1.0), `Pour.SlowSpeed` (0.1)
-- `Input.TriggerThreshold`, `Input.LbDelayMs`, y teclas opcionales del teclado (`KeyboardStirKey`, `KeyboardPourKey`,
-  `KeyboardSlowKey`, con nombres de `UnityEngine.InputSystem.Key`, p. ej. `F`, `G`, `LeftShift`).
+Desde el juego: abre la pausa (Start) y pulsa Select. Se guarda en
+`BepInEx/config/alfredo.potioncraft.gamepadstir.cfg` (velocidades normal y lenta de remover, agua y moler;
+calor; barra de ayuda; cursor libre; niveles de zoom; y en `[Input]`, el umbral de los gatillos, el
+tiempo del doble toque y el retraso para empezar a moler).
 
 Log: `BepInEx/LogOutput.log`.

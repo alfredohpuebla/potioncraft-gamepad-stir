@@ -73,12 +73,11 @@ def table(header, rows, widths, row_bg=None):
 
 def legend():
     def chip(color, text):
-        t = Table([[Paragraph(text, NOTE)]], colWidths=[56 * mm])
+        t = Table([[Paragraph(text, NOTE)]], colWidths=[95 * mm])
         t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), color), ("BOX", (0, 0), (-1, -1), 0.4, GRID),
                                ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
         return t
-    t = Table([[chip(MOD_BG, "Lo cambia el mod (v1.1)"), chip(WARN_BG, "Choca con el mod"),
-                chip(FREE_BG, "Libre o repetido: se puede usar")]], colWidths=[57 * mm] * 3)
+    t = Table([[chip(MOD_BG, "En verde: lo cambia el mod en el laboratorio")]], colWidths=[100 * mm])
     t.setStyle(TableStyle([("LEFTPADDING", (0, 0), (-1, -1), 0), ("VALIGN", (0, 0), (-1, -1), "MIDDLE")]))
     return t
 
@@ -87,7 +86,7 @@ def on_page(canvas, doc):
     canvas.saveState()
     canvas.setFont("DV", 7.5)
     canvas.setFillColor(MUTED)
-    canvas.drawString(18 * mm, 10 * mm, "Potion Craft · controles del mando en el laboratorio · Gamepad Stir 1.1")
+    canvas.drawString(18 * mm, 10 * mm, "Potion Craft · controles del mando en el laboratorio · Gamepad Stir 2.0")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{doc.page}")
     canvas.restoreState()
 
@@ -101,7 +100,7 @@ def build(out):
 
     s.append(P("Controles del mando en el laboratorio", H1))
     s.append(P("Potion Craft: Alchemist Simulator, con el mando (8BitDo / estilo Xbox). Qué hace el juego por sí "
-               "solo, qué cambia el mod Gamepad Stir 1.1 y qué botones quedan libres para la siguiente versión. "
+               "solo, qué cambia el mod Gamepad Stir 2.0, la barra de ayuda y los ajustes. "
                "Sacado del código del juego, no de la wiki.", SUB))
 
     # ---------- nombres ----------
@@ -113,7 +112,7 @@ def build(out):
          ["L2 / R2", "Gatillos: los de abajo, más grandes, que se aprietan con el índice. Son analógicos "
                      "(el juego sabe cuánto los aprietas). En Xbox se llaman LT / RT."],
          ["L3 / R3", "Hundir el stick izquierdo / derecho como si fuera un botón."],
-         ["Back / Start", "Los dos botones pequeños del centro (Select/View y Start/Menu)."],
+         ["Select / Start", "Los dos botones pequeños del centro (en Xbox, View y Menu)."],
          ["A / B / X / Y", "Botones de la derecha. En un 8BitDo, A abajo, B derecha, X izquierda, Y arriba."]],
         [32 * mm, W - 32 * mm]))
 
@@ -132,7 +131,7 @@ def build(out):
     ])
 
     # ---------- tabla original ----------
-    s.append(P("Botón por botón: juego original", H2))
+    s.append(P("Botón por botón: juego original y qué cambia el mod", H2))
     s.append(legend())
     s.append(Spacer(1, 4))
     rows = [
@@ -145,19 +144,19 @@ def build(out):
         ["X", "Ingrediente del inventario, o montón en la mesa: echarlo al <b>mortero</b>.", ""],
         ["Y", "Ingrediente del inventario, o montón en la mesa o <b>en el mortero</b>: echarlo al <b>caldero</b>. Así se pasa lo molido al caldero sin arrastrarlo.", ""],
         ["L1 / R1", "Mantener: zoom del mapa (L1 aleja, R1 acerca). Sobre el inventario o un libro: página "
-                    "anterior / siguiente.", "L1: el mod lo usa como «lento»."],
+                    "anterior / siguiente.", "L1: lento. R1: moler. Zoom → R3; pestañas → L1 + ←/→."],
         ["L2", "Mantener: <b>menú radial</b> (libro de recetas, objetivos, talentos, manual, receta legendaria, "
                "mejoras, modo construcción, calendario). Eliges con un stick y lo abres al soltar.",
-         "No usarlo: el agua con L2 abría este menú."],
-        ["R2", "Mantener: <b>cursor libre</b>. En menús de opciones: subir un valor.", "El mod lo usa para remover."],
+         "Echar agua. El menú radial pasa a Select."],
+        ["R2", "Mantener: <b>cursor libre</b>. En menús de opciones: subir un valor.", "Remover (sin cursor libre)."],
         ["L3", "Centrar el mapa en el frasco (indicador).", ""],
-        ["R3", "<b>Nada.</b> El juego no lo usa.", "El mod lo usa para el agua."],
+        ["R3", "<b>Nada.</b> El juego no lo usa.", "Zoom del mapa por niveles."],
         ["Cruceta", "Cambiar de habitación (arriba / abajo / izquierda / derecha). En menús: cambiar valores.",
-         ""],
+         "L1 + ←/→: pestañas del inventario."],
         ["Start", "Menú de pausa.", ""],
-        ["Back", "Menú de pausa. <b>Hace lo mismo que Start.</b>", "Repetido: se puede reasignar."],
+        ["Select", "Menú de pausa. <b>Hace lo mismo que Start.</b>", "Menú radial. En la pausa: ajustes del mod."],
     ]
-    bg = {7: MOD_BG, 8: WARN_BG, 9: MOD_BG, 11: MOD_BG, 14: FREE_BG}
+    bg = {7: MOD_BG, 8: MOD_BG, 9: MOD_BG, 11: MOD_BG, 12: MOD_BG, 14: MOD_BG}
     s.append(table(["Botón", "Qué hace en el laboratorio", "Relación con el mod"], rows,
                    [27 * mm, W - 27 * mm - 46 * mm, 46 * mm], bg))
 
@@ -180,82 +179,59 @@ def build(out):
          ["Calentar", "Seleccionar el fuelle → A → bombear con el stick.", ""]],
         [26 * mm, 72 * mm, W - 98 * mm])]))
 
-    # ---------- mod actual ----------
-    s.append(P("Lo que hace ahora el mod (Gamepad Stir 1.1)", H2))
+    # ---------- mod 2.0 ----------
+    s.append(PageBreak())
+    s.append(P("Lo que hace el mod (Gamepad Stir 2.0)", H2))
     s.append(P("Solo actúa en el laboratorio, sin libros ni menús abiertos. No hace falta agarrar nada: mantienes "
-               "el botón y el frasco avanza. La cuchara y el cucharón que ves no se mueven, pero el juego apunta "
-               "los pasos en la receta igual que si lo hicieras a mano."))
+               "el botón y el frasco avanza. La cuchara, el cucharón y la mano del mortero que ves no se mueven, "
+               "pero el juego apunta los pasos en la receta igual que si lo hicieras a mano."))
     s.append(table(
-        ["Botones", "Acción", "Valor (configurable)"],
-        [["R2 mantenido", "Remover", "0,5 (1 = lo más rápido a mano)"],
-         ["L1 y luego R2", "Remover ultra lento", "0,05"],
-         ["R3 mantenido", "Echar agua", "1,0 (chorro completo)"],
-         ["L1 y luego R3", "Echar agua ultra lento", "0,1"]],
-        [38 * mm, 60 * mm, W - 98 * mm], {1: MOD_BG, 2: MOD_BG, 3: MOD_BG, 4: MOD_BG}))
+        ["Botones", "Acción", "Detalle"],
+        [["R2 mantenido", "Remover", "Sigue dependiendo del calor, como en el juego (se puede quitar)."],
+         ["L2 mantenido", "Echar agua", "También enfría las brasas, como el cucharón."],
+         ["R1 mantenido", "Moler", "Empieza tras 0,18 s, para que un toque suelto nunca muela. Primero rompe los "
+                                   "trozos y luego muele el polvo."],
+         ["R1 dos toques", "Vaciar el mortero en el caldero", "Lo mismo que seleccionar lo molido y pulsar Y. "
+                                                              "No muele nada."],
+         ["L1 + R2 / L2 / R1", "Lo mismo, ultra lento", "L1 se puede pulsar antes o durante."],
+         ["R3", "Zoom del mapa por niveles", "Cada pulsación acerca un nivel; desde el máximo vuelve al primero."],
+         ["L1 + ← / →", "Pestaña anterior / siguiente del inventario", "Antes iba con L1 / R1."],
+         ["Select", "Menú radial", "Antes iba con L2. Se mantiene, eliges con el stick y se abre al soltar."]],
+        [33 * mm, 50 * mm, W - 83 * mm], {i: MOD_BG for i in range(1, 9)}))
     s.append(Spacer(1, 4))
     s += bullets([
-        "<b>L1 en el laboratorio.</b> El mod lo retiene 250 ms. Si en ese tiempo pulsas R2 o R3, L1 solo sirve "
-        "para ir lento y el juego no lo recibe. Si no, el juego lo recibe con ese retraso (zoom, páginas). Si ya "
-        "estás removiendo, L1 cambia a lento al momento.",
-        "<b>Remover sigue dependiendo del calor</b>, como en el juego. Se puede desactivar (<i>IgnoreHeat</i>).",
-        "<b>Problemas conocidos:</b> mantener R3 es incómodo, y R2 también activa el cursor libre del juego "
-        "(de momento no molesta).",
-        "Configuración: <i>BepInEx/config/alfredo.potioncraft.gamepadstir.cfg</i> en la carpeta del juego.",
+        "<b>En el laboratorio el juego ya no recibe</b> L1, R1, L2 ni R2 (adiós al zoom con L1/R1 y al cursor libre "
+        "con R2). Fuera del laboratorio, y con libros o menús abiertos, todo funciona como en el juego.",
+        "<b>Start</b> abre la pausa; Select ya no.",
     ])
 
-    # ---------- botones disponibles ----------
-    s.append(P("Qué botones hay disponibles", H2))
+    s.append(P("Barra de ayuda", H2))
+    s.append(P("Una línea abajo de la pantalla en el laboratorio. A la izquierda, lo que puedes hacer con lo que "
+               "tienes seleccionado; a la derecha, los botones del mod (y «(lento)» mientras pulsas L1). Ejemplos:"))
     s.append(table(
-        ["Botón", "¿Se puede usar?"],
-        [["R3", "Sí, está libre del todo (pero es incómodo de mantener)."],
-         ["Back", "Sí: repite lo de Start. Buen sitio para el menú radial si liberamos L2."],
-         ["L2", "Solo si el menú radial se mueve a otro botón (p. ej. Back)."],
-         ["R2", "Sí. Lo que se pierde es el cursor libre en el laboratorio (casi no se usa allí)."],
-         ["L1 / R1", "Sí, con el truco de retenerlos un instante. Si se usan como acción directa, se pierde el zoom "
-                     "del mapa con ellos."],
-         ["Cruceta", "Mejor no: es para cambiar de habitación."],
-         ["A / B / X / Y", "Mejor no: cada objeto los usa para cosas distintas."],
-         ["Gatillos a medias", "Son analógicos: «poco apretado = lento, a fondo = normal» es posible sin otro botón."]],
-        [32 * mm, W - 32 * mm], {1: FREE_BG, 2: FREE_BG}))
+        ["Seleccionado", "La barra dice"],
+        [["Ingrediente del inventario", "Y al caldero · X al mortero · B junto al caldero · A coger · L1+←/→ pestañas"],
+         ["Poción del inventario", "B a la balanza · A coger · L1+←/→ pestañas"],
+         ["Montón (mesa o mortero)", "Y al caldero · X al mortero · A coger"],
+         ["Cuchara / mano del mortero", "A agarrar · B devolver a su sitio"],
+         ["Algo agarrado", "Stick izq. mover · A soltar (· B guardar)"],
+         ["Nada", "Stick izq. elegir · Cruceta habitación"]],
+        [48 * mm, W - 48 * mm]))
 
-    # ---------- propuestas ----------
-    s.append(PageBreak())
-    s.append(P("Opciones para la siguiente versión (con mortero)", H2))
-    s.append(P("Lo que buscamos: remover, agua y mortero con botones cómodos, sin mantener R3, con un modo ultra "
-               "lento para los tres. Moler con el mod es posible: el juego calcula el molido a partir de la "
-               "velocidad de la mano del mortero, así que el mod puede llamar a ese cálculo directamente, igual que "
-               "hace con remover."))
+    s.append(KeepTogether([P("Ajustes (desde el menú de pausa)", H2), P("Con la pausa abierta (Start), pulsa <b>Select</b>. Se abre el panel del mod; mientras está abierto "
+               "el juego no recibe el mando. ↑/↓ elegir, ←/→ cambiar (mantén para ir más rápido), A sí/no, "
+               "B / Select / Start cerrar. Se guarda al cerrar. También funciona con el ratón."), table(
+        ["Ajuste", "Por defecto"],
+        [["Remover / Remover lento (L1)", "0,50 / 0,050"],
+         ["Agua / Agua lenta (L1)", "1,00 / 0,100"],
+         ["Moler / Moler lento (L1)", "0,50 / 0,100 (1 = 12 golpes/s y polvo completo en ~1,3 s)"],
+         ["Remover depende del calor", "Sí"],
+         ["Barra de ayuda", "Sí"],
+         ["R2 sin cursor libre en el laboratorio", "Sí"],
+         ["Niveles de zoom (R3)", "4"]],
+        [70 * mm, W - 70 * mm]), P("Todo queda en <i>BepInEx/config/alfredo.potioncraft.gamepadstir.cfg</i>, en la carpeta del juego.",
+               NOTE)]))
 
-    def option(title, rows, pros, cons):
-        block = [P(title, H3),
-                 table(["Botones", "Acción"], rows, [45 * mm, W - 45 * mm]),
-                 Spacer(1, 3)]
-        block += bullets([f"<b>A favor:</b> {pros}", f"<b>En contra:</b> {cons}"])
-        return KeepTogether(block)
-
-    s.append(option(
-        "Opción A · Gatillos y botón superior derecho; L1 para ir lento",
-        [["R2", "Remover"], ["L2", "Echar agua"], ["R1", "Moler"], ["L1 + cualquiera", "Ultra lento"],
-         ["Back", "Menú radial (sustituye a L2)"]],
-        "cada herramienta tiene su botón y se maneja sin mirar. Funciona igual que ahora con L1.",
-        "el menú radial pasa a Back. En el laboratorio R1 deja de hacer zoom (o hay que moverlo a otro botón)."))
-    s.append(option(
-        "Opción B · La presión del gatillo da la velocidad",
-        [["R2 (poco / a fondo)", "Remover lento / normal"], ["L2 (poco / a fondo)", "Agua lenta / normal"],
-         ["R1 (+ L1 para lento)", "Moler"], ["Back", "Menú radial (sustituye a L2)"]],
-        "control fino con un solo dedo: puedes ir acelerando poco a poco. L1 y el zoom siguen como en el juego.",
-        "hay que dosificar la presión. R1 no es analógico: el mortero lento necesitaría L1 igualmente."))
-    s.append(option(
-        "Opción C · Elegir herramienta y un solo botón de acción",
-        [["R1", "Cambiar de herramienta: cuchara → cucharón → mortero (se ve en pantalla)"],
-         ["R2", "Usar la herramienta elegida"], ["L1 + R2", "Ultra lento"]],
-        "L2 y el menú radial no se tocan. Solo hace falta un botón de acción.",
-        "un paso más al cambiar de tarea, y hay que fijarse en qué herramienta está elegida."))
-    s.append(Spacer(1, 6))
-    s.append(P("Recomendación: la <b>A</b> es la más directa, y la <b>B</b> si quieres ir de lento a rápido sin "
-               "cambiar de botón. Se pueden combinar: A con gatillos analógicos, y L1 para el mortero lento.", BODY))
-    s.append(P("Pendiente de decidir: qué hacer con el zoom del mapa si R1 pasa a moler, y si queremos ver "
-               "en pantalla la velocidad o herramienta activa.", NOTE))
 
     doc.build(s, onFirstPage=on_page, onLaterPages=on_page)
 
