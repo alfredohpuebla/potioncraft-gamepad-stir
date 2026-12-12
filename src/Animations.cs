@@ -182,7 +182,9 @@ internal static class ToolAnimations
     // ---------- pestle ----------
     internal static bool PestleDriven;
     private static float pestleReleasedAt = -10f;
-    private static float pestlePhase, pestleCenterX, pestleFloorY;
+    private static float pestlePhase, pestleCenterX, pestleFloorY, pestleModeSince;
+    private static bool pestlePounding;
+    private const float PestleMaxSpeed = 12f;
     internal static bool PestleBlocked => PestleDriven || Time.time - pestleReleasedAt < AfterRelease;
 
     /// <summary>Rotation the mod wants for a driven rigidbody (null = not driven).</summary>
@@ -269,6 +271,8 @@ internal static class ToolAnimations
                 pestleCenterX = mortar.transform.position.x; // centre of the mortar, not wherever it leaned
                 pestleFloorY = rb.position.y;
                 pestlePhase = 0f;
+                pestlePounding = true;
+                pestleModeSince = Time.time;
                 if (!loggedPestle)
                 {
                     loggedPestle = true;
@@ -278,6 +282,14 @@ internal static class ToolAnimations
             float speed = Mathf.Clamp01(Actions.Slow ? Plugin.GrindSlow.Value : Plugin.GrindNormal.Value);
             bool pieces = stack.itemsFromThisStack.OfType<PotionCraft.ObjectBased.Stack.StackItem.IngredientFromStack>()
                                .Any(p => p != null && !p.IsDestroyed);
+            if (pieces != pestlePounding)
+            {
+                // pounding <-> rubbing: restart the cycle at the centre and ease the new motion in
+                pestlePounding = pieces;
+                pestlePhase = 0f;
+                pestleModeSince = Time.time;
+            }
+            float ease = Mathf.SmoothStep(0f, 1f, (Time.time - pestleModeSince) / 0.6f);
             float vx, vy;
             if (pieces)
             {
@@ -297,10 +309,10 @@ internal static class ToolAnimations
             {
                 // powder: rub side to side around the centre, staying on the bottom
                 pestlePhase += Time.deltaTime * (0.5f + 1.5f * speed) * 2f * Mathf.PI;
-                vx = DriveAxis(rb.position.x, pestleCenterX + Mathf.Sin(pestlePhase) * unit * (1f + 1.2f * speed));
+                vx = DriveAxis(rb.position.x, pestleCenterX + Mathf.Sin(pestlePhase) * unit * (1f + 1.2f * speed) * ease);
                 vy = rb.velocity.y;
             }
-            rb.velocity = new Vector2(vx, vy);
+            rb.velocity = Vector2.ClampMagnitude(new Vector2(vx, vy), PestleMaxSpeed);
             rb.angularVelocity = 0f;
         }
         else if (PestleDriven)
