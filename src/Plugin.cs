@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.4.1";
+    public const string Version = "2.4.2";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -108,6 +108,21 @@ public class Plugin : BaseUnityPlugin
         settingsPanel.Update();
         Actions.Update();
         ToolAnimations.Update();
+        if (Pad.ADown) LogAPress();
+    }
+
+    /// <summary>Diagnostics for popups whose button does not react to A: what the game thinks is selected.</summary>
+    private static void LogAPress()
+    {
+        try
+        {
+            if (DarkScreenSystem.DarkScreen.AreActiveObjectsNull()) return;
+            var sel = PotionCraft.Assemblies.GamepadNavigation.SlotSelector.CurrentlySelected;
+            string item = sel != null && sel.ParentInteractiveItem != null ? sel.ParentInteractiveItem.GetType().Name : "-";
+            Log.LogInfo($"A on dark screen: controls={PotionCraft.ManagersSystem.Managers.Input.controlsProvider?.GetType().Name} " +
+                        $"slot={(sel != null ? sel.name : "null")} item={item} padEnabled={PotionCraft.InputSystem.GamepadButtonBase.gamepadInputEnabled}");
+        }
+        catch (System.Exception e) { Log.LogError(e); }
     }
 
     private void OnGUI()
