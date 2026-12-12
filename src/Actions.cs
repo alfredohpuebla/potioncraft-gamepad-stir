@@ -298,3 +298,20 @@ internal static class PourPatch
         return false;
     }
 }
+
+/// <summary>
+/// A path hint that is fading out has its ingredient set to null (PathMapItem.FadeOutPathHint),
+/// but it stays in the list that is recalculated when the indicator rotates. Pouring can rotate
+/// the indicator during that fade, which made the game throw a NullReferenceException.
+/// </summary>
+[HarmonyPatch]
+internal static class NullHintPathGuard
+{
+    private static System.Collections.Generic.IEnumerable<System.Reflection.MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(PotionCraft.ObjectBased.RecipeMap.Path.NonTeleportationNonFixedHint), "SetIngredientPath");
+        yield return AccessTools.Method(typeof(PotionCraft.ObjectBased.RecipeMap.Path.TeleportationNonFixedHint), "SetIngredientPath");
+    }
+
+    private static bool Prefix(IngredientSO ingredient) => ingredient != null;
+}
