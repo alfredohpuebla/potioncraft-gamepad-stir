@@ -74,7 +74,7 @@ internal class HelpBar
                     Act("R1", "moler", mortarFull, Actions.Grinding),
                     Act("2×R1", "vaciar mortero", mortarFull, false),
                     Act("↑", "fuelle", true, Actions.Heating),
-                    slow, $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
+                    slow, $"{K("Stick der.")} mover mapa", $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
     }
 
     private readonly SettingsPanel look;
