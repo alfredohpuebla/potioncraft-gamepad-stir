@@ -70,10 +70,10 @@ internal class HelpBar
         bool stirring = Actions.TryGetStir(out _), pouring = Actions.TryGetPour(out _);
         string slow = Actions.Slow ? $"<b><color={ActiveCol}>L1 lento</color></b>" : $"{K("L1")} lento";
         return Join(Act("R2", "remover", true, stirring),
-                    Act("L2", "agua", true, pouring),
+                    Act("↑", "agua", true, pouring),
                     Act("R1", "moler", mortarFull, Actions.Grinding),
                     Act("2×R1", "vaciar mortero", mortarFull, false),
-                    Act("↑", "fuelle", true, Actions.Heating),
+                    Act("L2", "fuelle", true, Actions.Heating),
                     slow, $"{K("Stick der.")} mover mapa", $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
     }
 

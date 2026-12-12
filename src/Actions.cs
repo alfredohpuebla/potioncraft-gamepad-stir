@@ -75,7 +75,10 @@ internal static class Actions
     public static int UpPulseFrame = -1;
     private static float upPressTime = -10f;
     private static bool upWasDown;
-    public static bool Heating { get; private set; }
+    /// <summary>D-pad up held past the hold delay: pour water (a short tap still goes to the upper room).</summary>
+    public static bool UpHeld { get; private set; }
+    /// <summary>L2 held: bellows.</summary>
+    public static bool Heating => Pad.L2 && Game.LabActive();
 
     private static void UpdateUp(bool lab, float now)
     {
@@ -84,7 +87,7 @@ internal static class Actions
         bool longPress = now - upPressTime >= Plugin.BellowsHoldDelayMs.Value / 1000f;
         if (!up && upWasDown && !longPress && lab) UpPulseFrame = Time.frameCount + 1; // tap: let the game go up
         upWasDown = up;
-        Heating = lab && up && longPress;
+        UpHeld = lab && up && longPress;
     }
 
     // ---------- stir / pour values used by the patches ----------
@@ -99,7 +102,7 @@ internal static class Actions
     public static bool TryGetPour(out float v)
     {
         v = 0f;
-        if (!Pad.L2 || !Game.LabActive()) return false;
+        if (!UpHeld || !Game.LabActive()) return false;
         v = Slow ? Plugin.PourSlow.Value : Plugin.PourNormal.Value;
         return true;
     }

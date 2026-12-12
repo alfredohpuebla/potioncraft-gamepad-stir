@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.4.4";
+    public const string Version = "2.5.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -54,14 +54,14 @@ public class Plugin : BaseUnityPlugin
         StirSlow = Bind("Stir", "SlowSpeed", 0.05f, "Stirring strength with L1 + R2.");
         StirIgnoresHeat = Config.Bind("Stir", "IgnoreHeat", false,
             "If false, stirring speed still depends on the coals' heat like in the vanilla game.");
-        PourNormal = Bind("Pour", "NormalSpeed", 1.0f, "Pouring value with L2 (1 = full stream).");
-        PourSlow = Bind("Pour", "SlowSpeed", 0.1f, "Pouring value with L1 + L2.");
+        PourNormal = Bind("Pour", "NormalSpeed", 1.0f, "Pouring value with d-pad up held (1 = full stream).");
+        PourSlow = Bind("Pour", "SlowSpeed", 0.1f, "Pouring value with L1 + d-pad up held.");
         GrindNormal = Bind("Grind", "NormalSpeed", 0.5f, "Grinding speed with R1 held (1 = 12 hits/s, 80 ticks/s).");
         GrindSlow = Bind("Grind", "SlowSpeed", 0.1f, "Grinding speed with L1 + R1 held.");
         ShowMortarPath = Config.Bind("Grind", "ShowPathWhileHoldingR1", true,
             "While R1 is held, the recipe map shows the path of what is in the mortar.");
-        HeatNormal = Bind("Bellows", "NormalSpeed", 0.5f, "Heating speed with d-pad up held (1 = 1.5 heat/s).");
-        HeatSlow = Bind("Bellows", "SlowSpeed", 0.1f, "Heating speed with L1 + d-pad up held.");
+        HeatNormal = Bind("Bellows", "NormalSpeed", 0.5f, "Heating speed with L2 (1 = 1.5 heat/s).");
+        HeatSlow = Bind("Bellows", "SlowSpeed", 0.1f, "Heating speed with L1 + L2.");
 
         TriggerThreshold = Config.Bind("Input", "TriggerThreshold", 0.4f,
             new ConfigDescription("How far a trigger must be pressed to count as held.",
@@ -75,7 +75,7 @@ public class Plugin : BaseUnityPlugin
         ZoomLevels = Config.Bind("Input", "ZoomLevels", 4,
             new ConfigDescription("Number of map zoom levels cycled with R3.", new AcceptableValueRange<int>(2, 8)));
         BellowsHoldDelayMs = Config.Bind("Input", "BellowsHoldDelayMs", 200,
-            new ConfigDescription("In the lab, d-pad up held this long heats; a shorter tap goes to the upper room.",
+            new ConfigDescription("In the lab, d-pad up held this long pours water; a shorter tap goes to the upper room.",
                 new AcceptableValueRange<int>(80, 600)));
 
         // Patching is delayed until the game is loaded: patching the input classes here (at startup) makes

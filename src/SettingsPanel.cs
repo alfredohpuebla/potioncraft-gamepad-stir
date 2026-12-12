@@ -44,15 +44,15 @@ internal class SettingsPanel
         Slider("Lento (L1 + R2)", Plugin.StirSlow, 0.005f);
         Toggle("Depende del calor", () => !Plugin.StirIgnoresHeat.Value, v => Plugin.StirIgnoresHeat.Value = !v);
         Header("Agua");
-        Slider("Normal (L2)", Plugin.PourNormal, 0.01f);
-        Slider("Lento (L1 + L2)", Plugin.PourSlow, 0.005f);
+        Slider("Normal (↑ mantenido)", Plugin.PourNormal, 0.01f);
+        Slider("Lento (L1 + ↑)", Plugin.PourSlow, 0.005f);
         Header("Moler");
         Slider("Normal (R1)", Plugin.GrindNormal, 0.01f);
         Slider("Lento (L1 + R1)", Plugin.GrindSlow, 0.005f);
         Toggle("Mostrar camino al moler", () => Plugin.ShowMortarPath.Value, v => Plugin.ShowMortarPath.Value = v);
         Header("Fuelle");
-        Slider("Normal (↑ mantenido)", Plugin.HeatNormal, 0.01f);
-        Slider("Lento (L1 + ↑)", Plugin.HeatSlow, 0.005f);
+        Slider("Normal (L2)", Plugin.HeatNormal, 0.01f);
+        Slider("Lento (L1 + L2)", Plugin.HeatSlow, 0.005f);
         Header("Otros");
         Toggle("Barra de ayuda", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
         Toggle("Bloquear cursor libre (R2)", () => Plugin.BlockFreeCursorInLab.Value,
