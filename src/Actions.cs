@@ -230,8 +230,22 @@ internal static class MortarPathPatch
         typeof(PotionComponentHintPainter), "InteractWithStack",
         new[] { typeof(StackObj), typeof(float), typeof(bool).MakeByRefType() });
 
+    private static readonly System.Reflection.MethodInfo HideHints =
+        AccessTools.Method(typeof(PotionComponentHintPainter), "HideHints");
+    private static readonly System.Reflection.MethodInfo IsAnyHintShowing =
+        AccessTools.Method(typeof(PotionComponentHintPainter), "IsAnyHintShowing");
+
     private static bool Prefix(PotionComponentHintPainter __instance)
     {
+        // While the mod moves the potion (stir / water), hide the hovered ingredient's path:
+        // it looks like the route you are about to follow.
+        if (Plugin.HidePathWhileMoving.Value && (Actions.TryGetStir(out _) || Actions.TryGetPour(out _)))
+        {
+            if ((bool)IsAnyHintShowing.Invoke(__instance, null))
+                HideHints.Invoke(__instance, new object[] { 0.15f, PotionComponentHintPainter.HintType.None, Managers.RecipeMap });
+            __instance.Reset(); // on release the hint of what is hovered comes back
+            return false;
+        }
         if (!Plugin.ShowMortarPath.Value || !Pad.R1 || !Game.LabActive()) return true;
         StackObj stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
         if (stack == null || !(Game.InventoryItemOf(stack) is IngredientSO)) return true;

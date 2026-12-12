@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.5.0";
+    public const string Version = "2.6.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -29,6 +29,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<float> HeatNormal;
     internal static ConfigEntry<float> HeatSlow;
     internal static ConfigEntry<bool> ShowMortarPath;
+    internal static ConfigEntry<bool> HidePathWhileMoving;
 
     internal static ConfigEntry<float> TriggerThreshold;
     internal static ConfigEntry<int> DoubleTapWindowMs;
@@ -58,6 +59,8 @@ public class Plugin : BaseUnityPlugin
         PourSlow = Bind("Pour", "SlowSpeed", 0.1f, "Pouring value with L1 + d-pad up held.");
         GrindNormal = Bind("Grind", "NormalSpeed", 0.5f, "Grinding speed with R1 held (1 = 12 hits/s, 80 ticks/s).");
         GrindSlow = Bind("Grind", "SlowSpeed", 0.1f, "Grinding speed with L1 + R1 held.");
+        HidePathWhileMoving = Config.Bind("General", "HideIngredientPathWhileStirringOrPouring", true,
+            "Hide the path preview of the hovered ingredient while R2 stirs or water is poured.");
         ShowMortarPath = Config.Bind("Grind", "ShowPathWhileHoldingR1", true,
             "While R1 is held, the recipe map shows the path of what is in the mortar.");
         HeatNormal = Bind("Bellows", "NormalSpeed", 0.5f, "Heating speed with L2 (1 = 1.5 heat/s).");

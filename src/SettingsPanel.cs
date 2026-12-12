@@ -54,6 +54,7 @@ internal class SettingsPanel
         Slider("Normal (L2)", Plugin.HeatNormal, 0.01f);
         Slider("Lento (L1 + L2)", Plugin.HeatSlow, 0.005f);
         Header("Otros");
+        Toggle("Ocultar camino al remover/agua", () => Plugin.HidePathWhileMoving.Value, v => Plugin.HidePathWhileMoving.Value = v);
         Toggle("Barra de ayuda", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
         Toggle("Bloquear cursor libre (R2)", () => Plugin.BlockFreeCursorInLab.Value,
                v => Plugin.BlockFreeCursorInLab.Value = v);
