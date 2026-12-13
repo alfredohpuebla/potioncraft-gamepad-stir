@@ -103,6 +103,7 @@ internal static class InventoryControls
                     var col = Managers.Cursor.collidersAroundCursor.FirstOrDefault(c => c != null && c.GetComponent<IGamepadBumperButtonsControlProvider>() != null);
                     if (col != null) provider = col.GetComponent<IGamepadBumperButtonsControlProvider>();
                 }
+                if (provider is BuildableItemFromInventory gone && BuildModeGuard.IsGone(gone)) provider = null; // removed plant still selected
                 bool wanted = provider != null && provider.CanBumperButtonsControlProviderBeInteracted();
                 var panel = wanted ? provider as InventoryPanelCollider : null;
                 if (wanted && panel == null) return true;                   // haggle, books, build mode…
