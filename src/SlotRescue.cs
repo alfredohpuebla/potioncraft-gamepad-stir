@@ -32,7 +32,7 @@ internal static class SlotRescue
             SlotSelector.CurrentlySelected != null || SectionSelector.CurrentlySelected == null ||
             // scrolling a list with the right stick deselects on purpose every frame; re-selecting the
             // slot under the cursor would snap the cursor onto it and make the pointer crawl in a loop
-            InventoryControls.RightStick.magnitude > 0.2f)
+            InventoryControls.RightStick.magnitude > 0.2f || BookControls.Active)
         {
             nullSince = -1f;
             return;

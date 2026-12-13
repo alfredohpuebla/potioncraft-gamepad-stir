@@ -62,7 +62,11 @@ internal static class BookControls
             int idx = ((book.currentPageIndex + dir * i) % count + count) % count;
             if (book.GetPageContent(idx) != null) { target = idx; break; }
         }
-        if (target != book.currentPageIndex) book.OpenPageAt(target);
+        if (target == book.currentPageIndex) return;
+        // like the game's own page turn: drop the selection first. A selected recipe step is a pooled
+        // object that gets laid out again on the new page, and the cursor would chase it around.
+        PotionCraft.Assemblies.GamepadNavigation.SlotSelector.Deselect(PotionCraft.Assemblies.GamepadNavigation.SlotSelector.CurrentlySelected);
+        book.OpenPageAt(target);
     }
 
     /// <summary>Hold back L1's page turn until release, so L1 can also be the modifier.</summary>
