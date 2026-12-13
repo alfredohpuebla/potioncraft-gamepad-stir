@@ -53,13 +53,24 @@ internal static class Game
     public static object InventoryItemOf(object o) =>
         o == null ? null : Traverse.Create(o).Property("InventoryItem").GetValue();
 
+    /// <summary>Whose panel an inventory object is in (InventoryObject.ItemsPanel is internal).</summary>
+    public static PotionCraft.InventorySystem.Inventory.Owner? InventoryOwnerOf(object o)
+    {
+        var panel = o == null ? null : Traverse.Create(o).Property("ItemsPanel").GetValue();
+        if (panel == null) return null;
+        return Traverse.Create(panel).Method("GetOwner").GetValue<PotionCraft.InventorySystem.Inventory.Owner>();
+    }
+
     public static bool Loaded => ObjectsLoader.isLoaded && !GameUnloader.IsUnloadingStarted();
 
     /// <summary>In the lab, playing (no menu, book, dialog or radial menu on screen).</summary>
-    public static bool LabActive()
+    public static bool LabActive() => RoomActive(RoomIndex.Laboratory);
+
+    /// <summary>That room is on screen and playable: no menu, no popup, input not disabled.</summary>
+    public static bool RoomActive(RoomIndex room)
     {
         if (!Plugin.Enabled.Value || !Loaded) return false;
-        if (Managers.Room.CurrentRoomIndex != RoomIndex.Laboratory) return false;
+        if (Managers.Room.CurrentRoomIndex != room) return false;
         if (Managers.Menu.IsMenuOpened) return false;
         if (Managers.Input.HasInputGotToBeDisabled()) return false;
         if (!DarkScreen.AreActiveObjectsNull()) return false;

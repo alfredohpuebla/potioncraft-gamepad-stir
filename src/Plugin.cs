@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.7.1";
+    public const string Version = "2.8.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;

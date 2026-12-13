@@ -80,9 +80,85 @@ internal class HelpBar
     private readonly SettingsPanel look;
     public HelpBar(SettingsPanel look) => this.look = look;
 
+    // ---------- shop (meeting room) ----------
+    private static string MeetingHint()
+    {
+        var grabbed = Managers.Cursor.grabbedInteractiveItem;
+        if (grabbed != null)
+            return Join($"{K("Stick izq.")} mover", $"{K("A")} soltar", $"{K("B")} guardar");
+
+        var item = SlotSelector.CurrentlySelected != null ? SlotSelector.CurrentlySelected.ParentInteractiveItem : null;
+        if (item != null && item.GetType().Namespace == "PotionCraft.ObjectBased.Haggle")
+        {
+            if (Managers.Trade.haggle.HaggleState == PotionCraft.ObjectBased.Haggle.HaggleState.HaggleStarted)
+                return Join($"{K("A")} regatear cuando el puntero pase por una franja", $"{K("Stick izq.")} elegir");
+            return Join($"{K("L1/R1")} dificultad del regateo", $"{K("A")} pulsar", $"{K("Stick izq.")} elegir");
+        }
+        bool trading = Managers.Dialogue.State == PotionCraft.ObjectBased.UIElements.Dialogue.DialogueState.Trading;
+        switch (item)
+        {
+            case InventoryObject inv:
+            {
+                bool traders = Game.InventoryOwnerOf(inv) == PotionCraft.InventorySystem.Inventory.Owner.Trader;
+                if (trading && traders)
+                    return Join($"{K("A")} coger (llévalo a tu inventario: comprar)", $"{K("L1+←/→")} pestañas");
+                if (trading)
+                    return Join($"{K("A")} coger (llévalo al comerciante: vender)", $"{K("L1+←/→")} pestañas");
+                if (Game.InventoryItemOf(inv) is IngredientSO)
+                    return Join($"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+                return Join($"{K("B")} a la balanza", $"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+            }
+            case PotionCraft.ObjectBased.UIElements.Dialogue.DialogueButton _:
+                return Join($"{K("A")} responder", $"{K("Stick izq.")} otra respuesta");
+            case null:
+                return Join($"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+            default:
+                return Join($"{K("A")} pulsar", $"{K("Stick izq.")} elegir");
+        }
+    }
+
+    // ---------- garden ----------
+    private static string GardenHint()
+    {
+        bool build = Managers.BuildMode.IsBuildModeEnabled;
+        var grabbed = Managers.Cursor.grabbedInteractiveItem;
+        if (grabbed != null)
+        {
+            if (grabbed is PotionCraft.ObjectBased.WateringPot.WateringPotItem)
+                return Join($"{K("Stick izq.")} llevarla sobre las plantas", $"{K("A")} soltar", $"{K("B")} guardar");
+            if (grabbed is PotionCraft.ObjectBased.Potion.PotionItem)
+                return Join($"{K("A")} soltar sobre una planta: aplicar la poción", $"{K("B")} guardar");
+            if (build && grabbed is PotionCraft.ObjectBased.BuildableItemFromInventory)
+                return Join($"{K("Stick izq.")} mover", $"{K("A")} colocar", $"{K("L1/R1")} variante", $"{K("B")} guardar");
+            return Join($"{K("Stick izq.")} mover", $"{K("A")} soltar", $"{K("B")} guardar");
+        }
+
+        var item = SlotSelector.CurrentlySelected != null ? SlotSelector.CurrentlySelected.ParentInteractiveItem : null;
+        switch (item)
+        {
+            case PotionCraft.ObjectBased.BuildableItemFromInventory b when !build &&
+                b.GetComponent<PotionCraft.ObjectBased.Garden.GrowingSpotController>() != null:
+                return Join($"{K("A")} recoger (si está lista)", $"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+            case PotionCraft.ObjectBased.BuildableItemFromInventory _ when build:
+                return Join($"{K("A")} coger para mover", $"{K("B")} guardar", $"{K("Stick izq.")} elegir");
+            case PotionCraft.ObjectBased.WateringPot.WateringPotItem _:
+                return Join($"{K("A")} coger la regadera", $"{K("B")} guardar");
+            case InventoryObject _:
+                return Join($"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+            case null:
+                return Join($"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+            default:
+                return Join($"{K("A")} usar", $"{K("B")} guardar", $"{K("Stick izq.")} elegir");
+        }
+    }
+
     public void OnGUI()
     {
-        if (!Plugin.ShowHelpBar.Value || Event.current.type != EventType.Repaint || !Game.LabActive()) return;
+        if (!Plugin.ShowHelpBar.Value || Event.current.type != EventType.Repaint) return;
+        bool lab = Game.LabActive();
+        bool meeting = !lab && Game.RoomActive(PotionCraft.ObjectBased.RoomIndex.Meeting);
+        bool garden = !lab && !meeting && Game.RoomActive(PotionCraft.ObjectBased.RoomIndex.Garden);
+        if (!lab && !meeting && !garden) return;
 
         int h = Screen.height;
         if (style == null || styleForHeight != h)
@@ -100,8 +176,13 @@ internal class HelpBar
             style.normal.textColor = new Color(0.23f, 0.14f, 0.08f);
         }
 
-        string ctx = ContextHint();
-        string mod = ModHint();
+        string ctx, mod;
+        try
+        {
+            ctx = lab ? ContextHint() : meeting ? MeetingHint() : GardenHint();
+            mod = lab ? ModHint() : Join($"{K("Cruceta")} habitación", $"{K("Select")} menú");
+        }
+        catch (System.Exception e) { Plugin.Log.LogError(e); return; }
         float pad = h * 0.005f;
         float lineH = style.fontSize * 1.55f;
         float wCtx = style.CalcSize(new GUIContent(ctx)).x;
