@@ -101,7 +101,7 @@ Además:
 
 - **L1 + stick derecho ← / →** salta a la receta anterior o siguiente, sin pasar por las páginas vacías.
   Si mantienes el stick sigue pasando; ves cada receta al pasar y te quedas en la que se ve al soltar.
-- **L1 solo** sigue pasando una página, al soltarlo. **R1** pasa hacia delante como siempre.
+- **L1 solo** sigue pasando una página, al soltarlo. **R1** funciona como siempre.
 
 ## Arreglos para el mando (en todo el juego)
 

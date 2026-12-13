@@ -98,7 +98,7 @@ Also:
 
 - **L1 + right stick ← / →** jumps to the previous / next recipe, skipping empty pages. Hold the stick to
   keep going; you see each recipe as it passes and stay on the one shown when you let go.
-- **L1 alone** still turns one page, on release. **R1** turns forward as usual.
+- **L1 alone** still turns one page, on release. **R1** works as usual.
 
 ## Gamepad fixes (whole game)
 
