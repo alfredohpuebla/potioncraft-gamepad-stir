@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.6.1";
+    public const string Version = "2.7.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -111,6 +111,7 @@ public class Plugin : BaseUnityPlugin
         settingsPanel.Update();
         Actions.Update();
         ToolAnimations.Update();
+        SlotRescue.Update();
         if (Pad.ADown) LogAPress();
     }
 
