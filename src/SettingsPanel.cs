@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using BepInEx.Configuration;
 using PotionCraft.InputSystem;
@@ -164,7 +163,10 @@ internal class SettingsPanel
     private bool stylesReady;
     private GUIStyle title, label, header, value, hint;
     private Texture2D inkTex, dimTex, paperFallback;
-    internal Texture2D paper, borderH, borderV, stroke; // embedded (made from the game's own art)
+    // read from the installed game at runtime (see GameArt)
+    internal Texture borderH => GameArt.BorderH;
+    internal Texture borderV => GameArt.BorderV;
+    private static readonly Color PatternTint = new(0.45f, 0.3f, 0.17f, 0.22f);
     internal Font gameFont;
     private Sprite sprLine, sprKnob, sprCheckOn, sprCheckOff, sprDivider;
 
@@ -174,25 +176,6 @@ internal class SettingsPanel
         t.SetPixel(0, 0, c);
         t.Apply();
         return t;
-    }
-
-    private static Texture2D LoadEmbedded(string file, bool repeat)
-    {
-        try
-        {
-            var asm = typeof(SettingsPanel).Assembly;
-            string res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(file));
-            if (res == null) return null;
-            using var s = asm.GetManifestResourceStream(res);
-            using var ms = new MemoryStream();
-            s.CopyTo(ms);
-            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            t.LoadImage(ms.ToArray());
-            t.wrapMode = repeat ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
-            t.filterMode = FilterMode.Bilinear;
-            return t;
-        }
-        catch (Exception e) { Plugin.Log.LogError(e); return null; }
     }
 
     private static Sprite FindSprite(Sprite[] all, string name) => all.FirstOrDefault(s => s != null && s.name == name);
@@ -224,10 +207,6 @@ internal class SettingsPanel
         inkTex = Tex(Ink);
         dimTex = Tex(new Color(0f, 0f, 0f, 0.45f));
         paperFallback = Tex(new Color(0.9f, 0.8f, 0.6f, 1f));
-        paper = LoadEmbedded("paper.jpg", repeat: true);
-        borderH = LoadEmbedded("border_h.png", repeat: true);
-        borderV = LoadEmbedded("border_v.png", repeat: true);
-        stroke = LoadEmbedded("stroke.png", repeat: false);
         try
         {
             var sprites = Resources.FindObjectsOfTypeAll<Sprite>();
@@ -240,8 +219,8 @@ internal class SettingsPanel
             gameFont = fonts.FirstOrDefault(f => f.name == "Vollkorn-PC SemiBold") ?? fonts.FirstOrDefault(f => f.name.StartsWith("Vollkorn"));
         }
         catch (Exception e) { Plugin.Log.LogError(e); }
-        Plugin.Log.LogInfo($"Panel assets: font={gameFont?.name ?? "-"} paper={paper != null} border={borderH != null && borderV != null} " +
-                           $"stroke={stroke != null} line={sprLine != null} knob={sprKnob != null} check={sprCheckOn != null} divider={sprDivider != null}");
+        GameArt.Log();
+        Plugin.Log.LogInfo($"Panel assets: font={gameFont?.name ?? "-"} line={sprLine != null} knob={sprKnob != null} check={sprCheckOn != null} divider={sprDivider != null}");
 
         title = new GUIStyle(GUI.skin.label) { richText = true, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
         header = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerLeft, fontStyle = FontStyle.Bold };
@@ -263,9 +242,24 @@ internal class SettingsPanel
     /// <summary>Parchment filling r, at the texture's native density (tiled, no stretching).</summary>
     internal void DrawPaper(Rect r, float scale)
     {
-        if (paper == null) { GUI.DrawTexture(r, paperFallback); return; }
-        GUI.DrawTextureWithTexCoords(r, paper,
-            new Rect(0, 0, r.width / (paper.width * scale), r.height / (paper.height * scale)));
+        // same recipe as the pause screen look: parchment a bit lighter, faint leaf pattern, scratches
+        scale *= 0.75f;
+        var paper = GameArt.Paper;
+        if (!paper) { GUI.DrawTexture(r, paperFallback); return; }
+        Tile(r, paper, scale, Color.white);
+        GUI.DrawTexture(r, Tex2(ref lightTex, new Color(1f, 1f, 1f, 0.08f)));
+        if (GameArt.Pattern) Tile(r, GameArt.Pattern, scale, PatternTint);
+        if (GameArt.Scratches) Tile(r, GameArt.Scratches, scale, new Color(1f, 1f, 1f, 0.5f));
+    }
+
+    private Texture2D lightTex;
+
+    private static void Tile(Rect r, Texture t, float scale, Color tint)
+    {
+        var old = GUI.color;
+        GUI.color = tint;
+        GUI.DrawTextureWithTexCoords(r, t, new Rect(0, 0, r.width / (t.width * scale), r.height / (t.height * scale)));
+        GUI.color = old;
     }
 
     /// <summary>The leaf border of the pause screen, around r.</summary>
@@ -339,8 +333,8 @@ internal class SettingsPanel
             var rr = new Rect(box.x + pad, y, w - pad * 2f, rowH);
             if (i == sel)
             {
-                if (stroke != null) DrawTinted(new Rect(rr.x - fs * 0.6f, rr.y - rowH * 0.05f, rr.width + fs * 1.2f, rowH * 1.1f),
-                                               stroke, new Color(1f, 1f, 1f, 0.32f));
+                if (GameArt.Stroke != null) DrawSprite(new Rect(rr.x - fs * 0.6f, rr.y - rowH * 0.05f, rr.width + fs * 1.2f, rowH * 1.1f),
+                                                      GameArt.Stroke, new Color(1f, 1f, 1f, 0.32f));
                 else GUI.DrawTexture(rr, Tex2(ref selFallback, new Color(0.55f, 0.36f, 0.18f, 0.16f)));
             }
             float labelW = rr.width * 0.52f;

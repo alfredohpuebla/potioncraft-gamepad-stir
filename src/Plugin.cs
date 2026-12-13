@@ -10,7 +10,7 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.8.0";
+    public const string Version = "2.9.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
@@ -47,7 +47,7 @@ public class Plugin : BaseUnityPlugin
         Config.SaveOnConfigSet = false;
 
         Enabled = Config.Bind("General", "Enabled", true, "Enable the mod.");
-        ShowHelpBar = Config.Bind("General", "ShowHelpBar", true, "Show the button help bar at the bottom of the lab.");
+        ShowHelpBar = Config.Bind("General", "ShowHelpBar", true, "Show the button help bar at the bottom of the lab, the shop and the garden.");
         BlockFreeCursorInLab = Config.Bind("General", "BlockFreeCursorInLab", true,
             "In the lab, R2 only stirs (the game's free cursor on R2 is disabled there).");
 
@@ -57,7 +57,7 @@ public class Plugin : BaseUnityPlugin
             "If false, stirring speed still depends on the coals' heat like in the vanilla game.");
         PourNormal = Bind("Pour", "NormalSpeed", 1.0f, "Pouring value with d-pad up held (1 = full stream).");
         PourSlow = Bind("Pour", "SlowSpeed", 0.1f, "Pouring value with L1 + d-pad up held.");
-        GrindNormal = Bind("Grind", "NormalSpeed", 0.5f, "Grinding speed with R1 held (1 = 12 hits/s, 80 ticks/s).");
+        GrindNormal = Bind("Grind", "NormalSpeed", 0.5f, "Grinding speed with R1 held (1 = a full grind in about 2 s).");
         GrindSlow = Bind("Grind", "SlowSpeed", 0.1f, "Grinding speed with L1 + R1 held.");
         HidePathWhileMoving = Config.Bind("General", "HideIngredientPathWhileStirringOrPouring", true,
             "Hide the path preview of the hovered ingredient while R2 stirs or water is poured.");
@@ -95,6 +95,7 @@ public class Plugin : BaseUnityPlugin
 
     private void Update()
     {
+        GameArt.Poll(); // from the very start: the leaf pattern only exists during the loading screen
         if (!patched)
         {
             if (!Game.Loaded) return;
