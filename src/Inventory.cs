@@ -132,9 +132,16 @@ internal static class InventoryControls
     }
 
     /// <summary>…and no list scrolling either.</summary>
+    /// Lists only scroll vertically, yet the game scrolls them with any right-stick push, so a sideways
+    /// push (L1 + stick in a book) crept the recipe list along with the stick's small vertical drift.
     [HarmonyPatch(typeof(ScrollView), "ScrollByRightStick")]
     private static class NoScrollWithL1
     {
-        private static bool Prefix() => !(Pad.L1 && (PlayableNow || BookControls.Active));
+        private static bool Prefix()
+        {
+            if (Pad.L1 && (PlayableNow || BookControls.Active)) return false;
+            Vector2 s = RightStick;
+            return Mathf.Abs(s.y) >= Mathf.Abs(s.x);
+        }
     }
 }

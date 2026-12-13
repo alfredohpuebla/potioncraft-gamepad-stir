@@ -29,7 +29,10 @@ internal static class SlotRescue
     private static void Tick()
     {
         if (!(Managers.Input.controlsProvider is GamepadProvider) || GamepadProvider.freeCursor.IsEnabled ||
-            SlotSelector.CurrentlySelected != null || SectionSelector.CurrentlySelected == null)
+            SlotSelector.CurrentlySelected != null || SectionSelector.CurrentlySelected == null ||
+            // scrolling a list with the right stick deselects on purpose every frame; re-selecting the
+            // slot under the cursor would snap the cursor onto it and make the pointer crawl in a loop
+            InventoryControls.RightStick.magnitude > 0.2f)
         {
             nullSince = -1f;
             return;
