@@ -128,13 +128,13 @@ internal static class InventoryControls
     [HarmonyPatch(typeof(InputManager.GamepadPanSubManager), "TryToPan")]
     private static class NoPanWithL1
     {
-        private static bool Prefix() => !(Pad.L1 && PlayableNow);
+        private static bool Prefix() => !(Pad.L1 && (PlayableNow || BookControls.Active));
     }
 
     /// <summary>…and no list scrolling either.</summary>
     [HarmonyPatch(typeof(ScrollView), "ScrollByRightStick")]
     private static class NoScrollWithL1
     {
-        private static bool Prefix() => !(Pad.L1 && PlayableNow);
+        private static bool Prefix() => !(Pad.L1 && (PlayableNow || BookControls.Active));
     }
 }
