@@ -295,9 +295,9 @@ internal class SettingsPanel
             {
                 EnsureStyles();
                 hint.fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.height * 0.02f));
-                var r = new Rect(Screen.width * 0.36f, Screen.height * 0.925f, Screen.width * 0.28f, Screen.height * 0.042f);
+                var r = new Rect(Screen.width * 0.33f, Screen.height * 0.925f, Screen.width * 0.34f, Screen.height * 0.042f);
                 DrawPaper(r, Screen.height / 1440f);
-                GUI.Label(r, $"{K("Select")}  ajustes de Gamepad Stir", hint);
+                GUI.Label(r, $"{K("Select")}  ajustes de Gamepad Stir <size={Mathf.RoundToInt(hint.fontSize * 0.8f)}>v{Plugin.Version}</size>", hint);
             }
             return;
         }
@@ -321,7 +321,7 @@ internal class SettingsPanel
         DrawBorder(box, Mathf.Max(8f, fs * 0.7f));
 
         var titleRect = new Rect(box.x, box.y + fs * 0.6f, w, fs * 2.2f);
-        GUI.Label(titleRect, "Gamepad Stir", title);
+        GUI.Label(titleRect, $"Gamepad Stir <size={Mathf.RoundToInt(fs * 0.85f)}><color=#7a5a3a>v{Plugin.Version}</color></size>", title);
         if (sprDivider != null)
             DrawSprite(new Rect(box.x + w * 0.2f, titleRect.yMax, w * 0.6f, fs * 0.45f), sprDivider);
 
