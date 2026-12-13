@@ -19,6 +19,8 @@ control is finer than with a mouse.
 - **R3 map zoom** by levels, wrapping back to the first one.
 - **L1 + right stick** points the inventory's compass (sort ingredients by map direction), and outside
   the lab **L1 / R1 switch inventory tabs** wherever the focus is.
+- **Books:** hold L1 and push the right stick left/right to jump to the previous/next recipe (hold the
+  stick to keep going). A plain L1 tap still turns one page.
 - **Radial menu on Select** (L2 is freed for the bellows).
 - **In-game settings panel** styled like the game's menus: open the pause menu (Start) and press Select.
 - **English / Spanish texts**, following the game's language by default.
@@ -46,6 +48,7 @@ the mod, the help bar, other rooms and all settings.
 | Right stick | Move the map |
 | L1 + ← / → | Inventory tabs |
 | L1 + right stick | Inventory compass: sort by map direction |
+| L1 + right stick ← / → (book open) | Previous / next recipe |
 | Select | Radial menu (anywhere in the game) |
 | Start → Select | Mod settings |
 
@@ -105,7 +108,8 @@ utensilios se mueven en pantalla mientras los usas.
 **Controles en el laboratorio:** R2 remover · ↑ mantenido agua (un toque corto sigue llevando arriba) ·
 L2 fuelle · R1 moler (se ve el camino del mortero) · R1 dos veces vaciar el mortero en el caldero ·
 L1 + cualquiera de ellos, lento · R3 zoom por niveles · L3 centrar · stick derecho mover el mapa ·
-L1 + ←/→ pestañas del inventario · L1 + stick derecho, rosa de los vientos del inventario ·
+L1 + ←/→ pestañas del inventario · L1 + stick derecho, rosa de los vientos del inventario (con un libro
+abierto, receta anterior o siguiente) ·
 Select menú radial · Start y luego Select, ajustes del mod.
 
 **Además:** el molido avanza a velocidad constante y hay una barra de ayuda en el laboratorio, la tienda

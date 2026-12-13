@@ -94,6 +94,12 @@ Also:
   switches on release, so it can be held with the right stick without changing the tab.
 - **L1 + right stick** also points the inventory compass.
 
+## Books
+
+- **L1 + right stick ← / →** jumps to the previous / next recipe, skipping empty pages. Hold the stick to
+  keep going; you see each recipe as it passes and stay on the one shown when you let go.
+- **L1 alone** still turns one page, on release. **R1** turns forward as usual.
+
 ## Gamepad fixes (whole game)
 
 - **Popups whose button ignored A** (e.g. "Chapter completed"): the cursor was on the button, but the game
