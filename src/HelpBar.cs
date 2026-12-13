@@ -19,6 +19,8 @@ internal class HelpBar
 
     private static string Join(params string[] parts) => string.Join("   ", parts);
 
+    private static string Sort => $"{K(L.T("L1+Stick der.", "L1+R stick"))} {L.T("ordenar por dirección", "sort by direction")}";
+
     private static string ContextHint()
     {
         var grabbed = Managers.Cursor.grabbedInteractiveItem;
@@ -34,7 +36,7 @@ internal class HelpBar
         {
             case InventoryObject inv when Game.InventoryItemOf(inv) is IngredientSO:
                 return Join($"{K("Y")} {L.T("al caldero", "to cauldron")}", $"{K("X")} {L.T("al mortero", "to mortar")}", $"{K("B")} {L.T("junto al caldero", "next to cauldron")}",
-                            $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
+                            $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}", Sort);
             case InventoryObject _:
                 return Join($"{K("B")} {L.T("a la balanza", "to the scales")}", $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
             case StackObj _:
@@ -101,12 +103,12 @@ internal class HelpBar
             {
                 bool traders = Game.InventoryOwnerOf(inv) == PotionCraft.InventorySystem.Inventory.Owner.Trader;
                 if (trading && traders)
-                    return Join($"{K("A")} {L.T("coger (llévalo a tu inventario: comprar)", "pick up (drop in your inventory: buy)")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
+                    return Join($"{K("A")} {L.T("coger (llévalo a tu inventario: comprar)", "pick up (drop in your inventory: buy)")}", $"{K("L1/R1")} {L.T("pestañas", "tabs")}", Sort);
                 if (trading)
-                    return Join($"{K("A")} {L.T("coger (llévalo al comerciante: vender)", "pick up (drop on the merchant: sell)")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
+                    return Join($"{K("A")} {L.T("coger (llévalo al comerciante: vender)", "pick up (drop on the merchant: sell)")}", $"{K("L1/R1")} {L.T("pestañas", "tabs")}", Sort);
                 if (Game.InventoryItemOf(inv) is IngredientSO)
-                    return Join($"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
-                return Join($"{K("B")} {L.T("a la balanza", "to the scales")}", $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
+                    return Join($"{K("A")} {L.T("coger", "pick up")}", $"{K("L1/R1")} {L.T("pestañas", "tabs")}", Sort);
+                return Join($"{K("B")} {L.T("a la balanza", "to the scales")}", $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1/R1")} {L.T("pestañas", "tabs")}", Sort);
             }
             case PotionCraft.ObjectBased.UIElements.Dialogue.DialogueButton _:
                 return Join($"{K("A")} {L.T("responder", "answer")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("otra respuesta", "other answer")}");
@@ -144,7 +146,7 @@ internal class HelpBar
             case PotionCraft.ObjectBased.WateringPot.WateringPotItem _:
                 return Join($"{K("A")} {L.T("coger la regadera", "pick up the watering can")}", $"{K("B")} {L.T("guardar", "put away")}");
             case InventoryObject _:
-                return Join($"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
+                return Join($"{K("A")} {L.T("coger", "pick up")}", $"{K("L1/R1")} {L.T("pestañas", "tabs")}", Sort);
             case null:
                 return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}", $"{K(L.T("Cruceta", "D-pad"))} {L.T("habitación", "room")}");
             default:

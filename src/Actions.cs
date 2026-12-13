@@ -193,7 +193,7 @@ internal static class Actions
     }
 
     // ---------- L1 + d-pad left/right: inventory tabs (L1/R1 no longer reach the game in the lab) ----------
-    private static void SwitchInventoryTab(GamepadButton.ButtonCode dir)
+    internal static void SwitchInventoryTab(GamepadButton.ButtonCode dir)
     {
         var panel = Object.FindObjectsByType<InventoryPanelCollider>(FindObjectsSortMode.None)
             .FirstOrDefault(c => c.isActiveAndEnabled && c.inventoryPanel != null &&

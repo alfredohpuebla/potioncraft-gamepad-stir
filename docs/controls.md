@@ -76,6 +76,7 @@ moves on screen while the potion advances. The game records the steps in the rec
 | L3 | Centre the map | As in the game. |
 | Right stick | Move the map | As in the game. |
 | L1 + ← / → | Inventory tabs | Was L1 / R1. |
+| L1 + right stick | Inventory compass | Point in a direction and the inventory is sorted by the ingredients that go that way on the map. While L1 is held the right stick does not move the map. |
 | Select | Radial menu | Everywhere in the game (was L2). Hold, choose with a stick, release to open. |
 
 Also:
@@ -85,6 +86,13 @@ Also:
 - While stirring or pouring, **the hovered ingredient's path is hidden**, since it looked like the route the
   potion was about to follow (can be turned off).
 - The mouse still works as before: the mod only acts while its buttons are held.
+
+## Outside the lab
+
+- **L1 / R1 switch the inventory tabs** even when the inventory is not selected (shop, basement,
+  garden…). If something on screen uses L1/R1 (haggling, books, build mode), it still gets them. L1
+  switches on release, so it can be held with the right stick without changing the tab.
+- **L1 + right stick** also points the inventory compass.
 
 ## Gamepad fixes (whole game)
 

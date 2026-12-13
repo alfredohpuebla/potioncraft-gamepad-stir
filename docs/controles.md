@@ -78,6 +78,7 @@ si lo hicieras a mano.
 | L3 | Centrar el mapa | Como en el juego. |
 | Stick derecho | Mover el mapa | Como en el juego. |
 | L1 + ← / → | Pestañas del inventario | Antes iba con L1 / R1. |
+| L1 + stick derecho | Rosa de los vientos del inventario | Apunta en una dirección y el inventario se ordena por los ingredientes que llevan hacia allí en el mapa. Mientras mantienes L1, el stick derecho no mueve el mapa. |
 | Select | Menú radial | En todo el juego (antes, L2). Se mantiene, eliges con el stick y se abre al soltar. |
 
 Además:
@@ -87,6 +88,14 @@ Además:
 - Mientras remueves o echas agua, **se oculta el camino** del ingrediente señalado, porque parecía la ruta
   que iba a seguir el frasco (se puede desactivar).
 - El ratón sigue funcionando igual: el mod solo actúa mientras pulsas sus botones.
+
+## Fuera del laboratorio
+
+- **L1 / R1 cambian las pestañas del inventario** aunque no tengas el inventario seleccionado (tienda,
+  sótano, jardín…). Si hay algo en pantalla que usa L1/R1 (regateo, libros, modo construcción), lo sigue
+  usando. L1 cambia la pestaña al soltarlo, para poder mantenerlo con el stick derecho sin cambiar de
+  pestaña.
+- **L1 + stick derecho** también mueve la rosa de los vientos del inventario.
 
 ## Arreglos para el mando (en todo el juego)
 
