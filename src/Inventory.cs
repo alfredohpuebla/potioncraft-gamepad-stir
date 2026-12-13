@@ -74,7 +74,11 @@ internal static class InventoryControls
         var compass = Managers.Player.ElementCompass;
         if (compass == null) return;
         var buttons = Buttons(compass);
-        if (buttons != null && buttons.ContainsKey(key)) buttons[key].Activate(changeOnlyVisual: false);
+        if (buttons == null || !buttons.ContainsKey(key)) return;
+        buttons[key].Activate(changeOnlyVisual: false);
+        // With the free cursor on, the game's Activate arms "follow the cursor around the compass",
+        // which re-picks the element under the cursor every frame and overrides the stick from then on.
+        compass.TryToChangeElementByCursorOnUpdate = false;
     }
 
     /// <summary>
