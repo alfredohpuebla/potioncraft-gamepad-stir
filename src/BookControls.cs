@@ -72,6 +72,8 @@ internal static class BookControls
         private static bool Prefix(Book __instance, GamepadButton.ButtonCode bumperCode)
         {
             if (bypass || bumperCode != GamepadButton.ButtonCode.LB) return true;
+            // holding a bumper makes the game repeat this call: same press, keep its state
+            if (book == __instance && Pad.L1) return false;
             book = __instance;
             stickUsed = false;
             heldDir = 0;
