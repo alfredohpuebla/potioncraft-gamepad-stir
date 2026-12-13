@@ -25,27 +25,27 @@ internal class HelpBar
         if (grabbed != null)
         {
             if (grabbed is Spoon || grabbed is Pestle || grabbed is Ladle || grabbed is Bellows)
-                return Join($"{K("Stick izq.")} mover", $"{K("A")} soltar");
-            return Join($"{K("Stick izq.")} mover", $"{K("A")} soltar", $"{K("B")} guardar");
+                return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("mover", "move")}", $"{K("A")} {L.T("soltar", "drop")}");
+            return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("mover", "move")}", $"{K("A")} {L.T("soltar", "drop")}", $"{K("B")} {L.T("guardar", "put away")}");
         }
 
         var item = SlotSelector.CurrentlySelected != null ? SlotSelector.CurrentlySelected.ParentInteractiveItem : null;
         switch (item)
         {
             case InventoryObject inv when Game.InventoryItemOf(inv) is IngredientSO:
-                return Join($"{K("Y")} al caldero", $"{K("X")} al mortero", $"{K("B")} junto al caldero",
-                            $"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+                return Join($"{K("Y")} {L.T("al caldero", "to cauldron")}", $"{K("X")} {L.T("al mortero", "to mortar")}", $"{K("B")} {L.T("junto al caldero", "next to cauldron")}",
+                            $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
             case InventoryObject _:
-                return Join($"{K("B")} a la balanza", $"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+                return Join($"{K("B")} {L.T("a la balanza", "to the scales")}", $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
             case StackObj _:
-                return Join($"{K("Y")} al caldero", $"{K("X")} al mortero", $"{K("A")} coger");
+                return Join($"{K("Y")} {L.T("al caldero", "to cauldron")}", $"{K("X")} {L.T("al mortero", "to mortar")}", $"{K("A")} {L.T("coger", "pick up")}");
             case Spoon _:
             case Pestle _:
-                return Join($"{K("A")} agarrar", $"{K("B")} devolver a su sitio");
+                return Join($"{K("A")} {L.T("agarrar", "grab")}", $"{K("B")} {L.T("devolver a su sitio", "put back")}");
             case null:
-                return Join($"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+                return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}", $"{K(L.T("Cruceta", "D-pad"))} {L.T("habitación", "room")}");
             default:
-                return Join($"{K("A")} agarrar");
+                return Join($"{K("A")} {L.T("agarrar", "grab")}");
         }
     }
 
@@ -68,13 +68,13 @@ internal class HelpBar
         var stack = Managers.Ingredient.mortar != null ? Managers.Ingredient.mortar.ContainedStack : null;
         bool mortarFull = stack != null;
         bool stirring = Actions.TryGetStir(out _), pouring = Actions.TryGetPour(out _);
-        string slow = Actions.Slow ? $"<b><color={ActiveCol}>L1 lento</color></b>" : $"{K("L1")} lento";
-        return Join(Act("R2", "remover", true, stirring),
-                    Act("↑", "agua", true, pouring),
-                    Act("R1", "moler", mortarFull, Actions.Grinding),
-                    Act("2×R1", "vaciar mortero", mortarFull, false),
-                    Act("L2", "fuelle", true, Actions.Heating),
-                    slow, $"{K("Stick der.")} mover mapa", $"{K("R3")} zoom", $"{K("L3")} centrar", $"{K("Select")} menú");
+        string slow = Actions.Slow ? $"<b><color={ActiveCol}>L1 lento</color></b>" : $"{K("L1")} {L.T("lento", "slow")}";
+        return Join(Act("R2", L.T("remover", "stir"), true, stirring),
+                    Act("↑", L.T("agua", "water"), true, pouring),
+                    Act("R1", L.T("moler", "grind"), mortarFull, Actions.Grinding),
+                    Act("2×R1", L.T("vaciar mortero", "empty mortar"), mortarFull, false),
+                    Act("L2", L.T("fuelle", "bellows"), true, Actions.Heating),
+                    slow, $"{K(L.T("Stick der.", "R stick"))} {L.T("mover mapa", "move map")}", $"{K("R3")} {L.T("zoom", "zoom")}", $"{K("L3")} {L.T("centrar", "centre")}", $"{K("Select")} {L.T("menú", "menu")}");
     }
 
     private readonly SettingsPanel look;
@@ -85,14 +85,14 @@ internal class HelpBar
     {
         var grabbed = Managers.Cursor.grabbedInteractiveItem;
         if (grabbed != null)
-            return Join($"{K("Stick izq.")} mover", $"{K("A")} soltar", $"{K("B")} guardar");
+            return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("mover", "move")}", $"{K("A")} {L.T("soltar", "drop")}", $"{K("B")} {L.T("guardar", "put away")}");
 
         var item = SlotSelector.CurrentlySelected != null ? SlotSelector.CurrentlySelected.ParentInteractiveItem : null;
         if (item != null && item.GetType().Namespace == "PotionCraft.ObjectBased.Haggle")
         {
             if (Managers.Trade.haggle.HaggleState == PotionCraft.ObjectBased.Haggle.HaggleState.HaggleStarted)
-                return Join($"{K("A")} regatear cuando el puntero pase por una franja", $"{K("Stick izq.")} elegir");
-            return Join($"{K("L1/R1")} dificultad del regateo", $"{K("A")} pulsar", $"{K("Stick izq.")} elegir");
+                return Join($"{K("A")} {L.T("regatear cuando el puntero pase por una franja", "haggle when the pointer crosses a band")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}");
+            return Join($"{K("L1/R1")} {L.T("dificultad del regateo", "haggle difficulty")}", $"{K("A")} {L.T("pulsar", "press")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}");
         }
         bool trading = Managers.Dialogue.State == PotionCraft.ObjectBased.UIElements.Dialogue.DialogueState.Trading;
         switch (item)
@@ -101,19 +101,19 @@ internal class HelpBar
             {
                 bool traders = Game.InventoryOwnerOf(inv) == PotionCraft.InventorySystem.Inventory.Owner.Trader;
                 if (trading && traders)
-                    return Join($"{K("A")} coger (llévalo a tu inventario: comprar)", $"{K("L1+←/→")} pestañas");
+                    return Join($"{K("A")} {L.T("coger (llévalo a tu inventario: comprar)", "pick up (drop in your inventory: buy)")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
                 if (trading)
-                    return Join($"{K("A")} coger (llévalo al comerciante: vender)", $"{K("L1+←/→")} pestañas");
+                    return Join($"{K("A")} {L.T("coger (llévalo al comerciante: vender)", "pick up (drop on the merchant: sell)")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
                 if (Game.InventoryItemOf(inv) is IngredientSO)
-                    return Join($"{K("A")} coger", $"{K("L1+←/→")} pestañas");
-                return Join($"{K("B")} a la balanza", $"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+                    return Join($"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
+                return Join($"{K("B")} {L.T("a la balanza", "to the scales")}", $"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
             }
             case PotionCraft.ObjectBased.UIElements.Dialogue.DialogueButton _:
-                return Join($"{K("A")} responder", $"{K("Stick izq.")} otra respuesta");
+                return Join($"{K("A")} {L.T("responder", "answer")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("otra respuesta", "other answer")}");
             case null:
-                return Join($"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+                return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}", $"{K(L.T("Cruceta", "D-pad"))} {L.T("habitación", "room")}");
             default:
-                return Join($"{K("A")} pulsar", $"{K("Stick izq.")} elegir");
+                return Join($"{K("A")} {L.T("pulsar", "press")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}");
         }
     }
 
@@ -125,12 +125,12 @@ internal class HelpBar
         if (grabbed != null)
         {
             if (grabbed is PotionCraft.ObjectBased.WateringPot.WateringPotItem)
-                return Join($"{K("Stick izq.")} llevarla sobre las plantas", $"{K("A")} soltar", $"{K("B")} guardar");
+                return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("llevarla sobre las plantas", "carry it over the plants")}", $"{K("A")} {L.T("soltar", "drop")}", $"{K("B")} {L.T("guardar", "put away")}");
             if (grabbed is PotionCraft.ObjectBased.Potion.PotionItem)
-                return Join($"{K("A")} soltar sobre una planta: aplicar la poción", $"{K("B")} guardar");
+                return Join($"{K("A")} {L.T("soltar sobre una planta: aplicar la poción", "drop on a plant: apply the potion")}", $"{K("B")} {L.T("guardar", "put away")}");
             if (build && grabbed is PotionCraft.ObjectBased.BuildableItemFromInventory)
-                return Join($"{K("Stick izq.")} mover", $"{K("A")} colocar", $"{K("L1/R1")} variante", $"{K("B")} guardar");
-            return Join($"{K("Stick izq.")} mover", $"{K("A")} soltar", $"{K("B")} guardar");
+                return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("mover", "move")}", $"{K("A")} {L.T("colocar", "place")}", $"{K("L1/R1")} {L.T("variante", "variant")}", $"{K("B")} {L.T("guardar", "put away")}");
+            return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("mover", "move")}", $"{K("A")} {L.T("soltar", "drop")}", $"{K("B")} {L.T("guardar", "put away")}");
         }
 
         var item = SlotSelector.CurrentlySelected != null ? SlotSelector.CurrentlySelected.ParentInteractiveItem : null;
@@ -138,17 +138,17 @@ internal class HelpBar
         {
             case PotionCraft.ObjectBased.BuildableItemFromInventory b when !build &&
                 b.GetComponent<PotionCraft.ObjectBased.Garden.GrowingSpotController>() != null:
-                return Join($"{K("A")} recoger (si está lista)", $"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+                return Join($"{K("A")} {L.T("recoger (si está lista)", "harvest (if ready)")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}", $"{K(L.T("Cruceta", "D-pad"))} {L.T("habitación", "room")}");
             case PotionCraft.ObjectBased.BuildableItemFromInventory _ when build:
-                return Join($"{K("A")} coger para mover", $"{K("B")} guardar", $"{K("Stick izq.")} elegir");
+                return Join($"{K("A")} {L.T("coger para mover", "pick up to move")}", $"{K("B")} {L.T("guardar", "put away")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}");
             case PotionCraft.ObjectBased.WateringPot.WateringPotItem _:
-                return Join($"{K("A")} coger la regadera", $"{K("B")} guardar");
+                return Join($"{K("A")} {L.T("coger la regadera", "pick up the watering can")}", $"{K("B")} {L.T("guardar", "put away")}");
             case InventoryObject _:
-                return Join($"{K("A")} coger", $"{K("L1+←/→")} pestañas");
+                return Join($"{K("A")} {L.T("coger", "pick up")}", $"{K("L1+←/→")} {L.T("pestañas", "tabs")}");
             case null:
-                return Join($"{K("Stick izq.")} elegir", $"{K("Cruceta")} habitación");
+                return Join($"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}", $"{K(L.T("Cruceta", "D-pad"))} {L.T("habitación", "room")}");
             default:
-                return Join($"{K("A")} usar", $"{K("B")} guardar", $"{K("Stick izq.")} elegir");
+                return Join($"{K("A")} {L.T("usar", "use")}", $"{K("B")} {L.T("guardar", "put away")}", $"{K(L.T("Stick izq.", "L stick"))} {L.T("elegir", "select")}");
         }
     }
 
@@ -180,7 +180,7 @@ internal class HelpBar
         try
         {
             ctx = lab ? ContextHint() : meeting ? MeetingHint() : GardenHint();
-            mod = lab ? ModHint() : Join($"{K("Cruceta")} habitación", $"{K("Select")} menú");
+            mod = lab ? ModHint() : Join($"{K(L.T("Cruceta", "D-pad"))} {L.T("habitación", "room")}", $"{K("Select")} {L.T("menú", "menu")}");
         }
         catch (System.Exception e) { Plugin.Log.LogError(e); return; }
         float pad = h * 0.005f;

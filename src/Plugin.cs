@@ -10,13 +10,14 @@ namespace PotionCraftGamepadStir;
 public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "alfredo.potioncraft.gamepadstir";
-    public const string Version = "2.9.0";
+    public const string Version = "2.10.0";
 
     internal static ManualLogSource Log;
     internal static ConfigFile Cfg;
 
     internal static ConfigEntry<bool> Enabled;
     internal static ConfigEntry<bool> ShowHelpBar;
+    internal static ConfigEntry<string> Language;
     internal static ConfigEntry<bool> BlockFreeCursorInLab;
 
     internal static ConfigEntry<float> StirNormal;
@@ -47,6 +48,9 @@ public class Plugin : BaseUnityPlugin
         Config.SaveOnConfigSet = false;
 
         Enabled = Config.Bind("General", "Enabled", true, "Enable the mod.");
+        Language = Config.Bind("General", "Language", "Auto", new ConfigDescription(
+            "Language of the mod's texts. Auto: Spanish when the game is in Spanish, English otherwise.",
+            new AcceptableValueList<string>("Auto", "Español", "English")));
         ShowHelpBar = Config.Bind("General", "ShowHelpBar", true, "Show the button help bar at the bottom of the lab, the shop and the garden.");
         BlockFreeCursorInLab = Config.Bind("General", "BlockFreeCursorInLab", true,
             "In the lab, R2 only stirs (the game's free cursor on R2 is disabled there).");

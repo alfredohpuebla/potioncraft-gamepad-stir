@@ -18,7 +18,7 @@ internal class SettingsPanel
 {
     private class Row
     {
-        public string Label;
+        public Func<string> Label;
         public bool Header;
         public Func<string> Value;
         public Func<bool> IsOn;          // toggles
@@ -38,36 +38,53 @@ internal class SettingsPanel
 
     public SettingsPanel()
     {
-        Header("Remover");
-        Slider("Normal (R2)", Plugin.StirNormal, 0.01f);
-        Slider("Lento (L1 + R2)", Plugin.StirSlow, 0.005f);
-        Toggle("Depende del calor", () => !Plugin.StirIgnoresHeat.Value, v => Plugin.StirIgnoresHeat.Value = !v);
-        Header("Agua");
-        Slider("Normal (↑ mantenido)", Plugin.PourNormal, 0.01f);
-        Slider("Lento (L1 + ↑)", Plugin.PourSlow, 0.005f);
-        Header("Moler");
-        Slider("Normal (R1)", Plugin.GrindNormal, 0.01f);
-        Slider("Lento (L1 + R1)", Plugin.GrindSlow, 0.005f);
-        Toggle("Mostrar camino al moler", () => Plugin.ShowMortarPath.Value, v => Plugin.ShowMortarPath.Value = v);
-        Header("Fuelle");
-        Slider("Normal (L2)", Plugin.HeatNormal, 0.01f);
-        Slider("Lento (L1 + L2)", Plugin.HeatSlow, 0.005f);
-        Header("Otros");
-        Toggle("Ocultar camino al remover/agua", () => Plugin.HidePathWhileMoving.Value, v => Plugin.HidePathWhileMoving.Value = v);
-        Toggle("Barra de ayuda", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
-        Toggle("Bloquear cursor libre (R2)", () => Plugin.BlockFreeCursorInLab.Value,
+        Header("Remover", "Stir");
+        Slider("Normal (R2)", "Normal (R2)", Plugin.StirNormal, 0.01f);
+        Slider("Lento (L1 + R2)", "Slow (L1 + R2)", Plugin.StirSlow, 0.005f);
+        Toggle("Depende del calor", "Depends on heat", () => !Plugin.StirIgnoresHeat.Value, v => Plugin.StirIgnoresHeat.Value = !v);
+        Header("Agua", "Water");
+        Slider("Normal (↑ mantenido)", "Normal (hold ↑)", Plugin.PourNormal, 0.01f);
+        Slider("Lento (L1 + ↑)", "Slow (L1 + ↑)", Plugin.PourSlow, 0.005f);
+        Header("Moler", "Grind");
+        Slider("Normal (R1)", "Normal (R1)", Plugin.GrindNormal, 0.01f);
+        Slider("Lento (L1 + R1)", "Slow (L1 + R1)", Plugin.GrindSlow, 0.005f);
+        Toggle("Mostrar camino al moler", "Show path while grinding", () => Plugin.ShowMortarPath.Value, v => Plugin.ShowMortarPath.Value = v);
+        Header("Fuelle", "Bellows");
+        Slider("Normal (L2)", "Normal (L2)", Plugin.HeatNormal, 0.01f);
+        Slider("Lento (L1 + L2)", "Slow (L1 + L2)", Plugin.HeatSlow, 0.005f);
+        Header("Otros", "Other");
+        Toggle("Ocultar camino al remover/agua", "Hide path while stirring/pouring", () => Plugin.HidePathWhileMoving.Value, v => Plugin.HidePathWhileMoving.Value = v);
+        Toggle("Barra de ayuda", "Help bar", () => Plugin.ShowHelpBar.Value, v => Plugin.ShowHelpBar.Value = v);
+        Toggle("Bloquear cursor libre (R2)", "Block free cursor (R2)", () => Plugin.BlockFreeCursorInLab.Value,
                v => Plugin.BlockFreeCursorInLab.Value = v);
         rows.Add(new Row
         {
-            Label = "Niveles de zoom (R3)",
+            Label = () => L.T("Niveles de zoom (R3)", "Zoom levels (R3)"),
             Value = () => Plugin.ZoomLevels.Value.ToString(),
             Change = d => Plugin.ZoomLevels.Value = Mathf.Clamp(Plugin.ZoomLevels.Value + Math.Sign(d), 2, 8),
             Fraction = () => (Plugin.ZoomLevels.Value - 2) / 6f,
             SetFraction = f => Plugin.ZoomLevels.Value = Mathf.Clamp(Mathf.RoundToInt(2 + f * 6), 2, 8),
         });
+        LanguageRow();
     }
 
-    private void Header(string name) => rows.Add(new Row { Label = name, Header = true });
+    private void Header(string es, string en) => rows.Add(new Row { Label = () => L.T(es, en), Header = true });
+
+    private static readonly string[] Languages = { "Auto", "Español", "English" };
+
+    private void LanguageRow()
+    {
+        rows.Add(new Row
+        {
+            Label = () => "Idioma / Language",
+            Value = () => Plugin.Language.Value,
+            Change = d =>
+            {
+                int i = Array.IndexOf(Languages, Plugin.Language.Value);
+                Plugin.Language.Value = Languages[((i < 0 ? 0 : i) + (d < 0 ? -1 : 1) + Languages.Length) % Languages.Length];
+            },
+        });
+    }
 
     private static string Percent(float v)
     {
@@ -75,11 +92,11 @@ internal class SettingsPanel
         return (p < 10f && !Mathf.Approximately(p, Mathf.Round(p)) ? p.ToString("0.0") : p.ToString("0")) + " %";
     }
 
-    private void Slider(string name, ConfigEntry<float> e, float step)
+    private void Slider(string es, string en, ConfigEntry<float> e, float step)
     {
         rows.Add(new Row
         {
-            Label = name,
+            Label = () => L.T(es, en),
             Value = () => Percent(e.Value),
             Change = d => e.Value = Mathf.Clamp01((float)Math.Round(e.Value + d * step, 3)),
             Fraction = () => e.Value,
@@ -87,9 +104,9 @@ internal class SettingsPanel
         });
     }
 
-    private void Toggle(string name, Func<bool> get, Action<bool> set)
+    private void Toggle(string es, string en, Func<bool> get, Action<bool> set)
     {
-        rows.Add(new Row { Label = name, IsOn = get, Change = _ => set(!get()) });
+        rows.Add(new Row { Label = () => L.T(es, en), IsOn = get, Change = _ => set(!get()) });
     }
 
     private static bool PauseMenuOpen =>
@@ -121,7 +138,7 @@ internal class SettingsPanel
         if (!PauseMenuOpen || Pad.BDown || Pad.SelectDown || Pad.StartDown) { Close(); return; }
 
         var row = rows[sel];
-        if (Pad.ADown && row.IsOn != null) row.Change(1);
+        if (Pad.ADown && row.Fraction == null) row.Change(1); // toggles and choices
 
         int vdir = Pad.Up ? -1 : Pad.Down ? 1 : 0;
         int hdir = Pad.Left ? -1 : Pad.Right ? 1 : 0;
@@ -291,7 +308,7 @@ internal class SettingsPanel
                 hint.fontSize = Mathf.Max(12, Mathf.RoundToInt(Screen.height * 0.02f));
                 var r = new Rect(Screen.width * 0.33f, Screen.height * 0.925f, Screen.width * 0.34f, Screen.height * 0.042f);
                 DrawPaper(r, Screen.height / 1440f);
-                GUI.Label(r, $"{K("Select")}  ajustes de Gamepad Stir <size={Mathf.RoundToInt(hint.fontSize * 0.8f)}>v{Plugin.Version}</size>", hint);
+                GUI.Label(r, $"{K("Select")}  {L.T("ajustes de Gamepad Stir", "Gamepad Stir settings")} <size={Mathf.RoundToInt(hint.fontSize * 0.8f)}>v{Plugin.Version}</size>", hint);
             }
             return;
         }
@@ -326,7 +343,7 @@ internal class SettingsPanel
             var r = rows[i];
             if (r.Header)
             {
-                GUI.Label(new Rect(box.x + pad, y, w - pad * 2f, headH * 0.92f), r.Label, header);
+                GUI.Label(new Rect(box.x + pad, y, w - pad * 2f, headH * 0.92f), r.Label(), header);
                 y += headH;
                 continue;
             }
@@ -338,7 +355,7 @@ internal class SettingsPanel
                 else GUI.DrawTexture(rr, Tex2(ref selFallback, new Color(0.55f, 0.36f, 0.18f, 0.16f)));
             }
             float labelW = rr.width * 0.52f;
-            GUI.Label(new Rect(rr.x + fs * 0.8f, rr.y, labelW, rowH), r.Label, label);
+            GUI.Label(new Rect(rr.x + fs * 0.8f, rr.y, labelW, rowH), r.Label(), label);
             float valueW = fs * 3.6f;
             var ctrl = new Rect(rr.x + labelW + fs, rr.y, rr.width - labelW - valueW - fs * 2f, rowH);
             if (r.Fraction != null)
@@ -362,6 +379,17 @@ internal class SettingsPanel
                 }
                 GUI.Label(new Rect(rr.xMax - valueW - fs * 0.6f, rr.y, valueW, rowH), r.Value(), value);
             }
+            else if (r.IsOn == null)
+            {
+                // choice (language): value text, click or ←/→ to cycle
+                GUI.Label(new Rect(rr.xMax - fs * 8f, rr.y, fs * 8f - fs * 0.6f, rowH), $"‹ {r.Value()} ›", value);
+                if (Event.current.type == EventType.MouseDown && rr.Contains(Event.current.mousePosition))
+                {
+                    sel = i;
+                    r.Change(1);
+                    Event.current.Use();
+                }
+            }
             else
             {
                 bool on = r.IsOn();
@@ -369,7 +397,7 @@ internal class SettingsPanel
                 var cb = new Rect(rr.xMax - c - fs * 0.9f, rr.center.y - c / 2f, c, c);
                 var spr = on ? sprCheckOn : sprCheckOff;
                 if (spr != null) DrawSprite(cb, spr);
-                else GUI.Label(new Rect(rr.xMax - valueW - fs * 0.6f, rr.y, valueW, rowH), on ? "Sí" : "No", value);
+                else GUI.Label(new Rect(rr.xMax - valueW - fs * 0.6f, rr.y, valueW, rowH), on ? L.T("Sí", "On") : L.T("No", "Off"), value);
                 if (Event.current.type == EventType.MouseDown && rr.Contains(Event.current.mousePosition))
                 {
                     sel = i;
@@ -382,7 +410,8 @@ internal class SettingsPanel
         if (sprDivider != null)
             DrawSprite(new Rect(box.x + w * 0.12f, y + fs * 0.5f, w * 0.76f, fs * 0.4f), sprDivider, new Color(1f, 1f, 1f, 0.7f));
         GUI.Label(new Rect(box.x + pad, y + fs * 0.9f, w - pad * 2f, fs * 2.2f),
-                  $"{K("↑/↓")} elegir    {K("←/→")} cambiar (mantén para ir más rápido)    {K("A")} sí/no    {K("B")} cerrar",
+                  L.T($"{K("↑/↓")} elegir    {K("←/→")} cambiar (mantén para ir más rápido)    {K("A")} sí/no    {K("B")} cerrar",
+                      $"{K("↑/↓")} select    {K("←/→")} change (hold to go faster)    {K("A")} on/off    {K("B")} close"),
                   hint);
     }
 
