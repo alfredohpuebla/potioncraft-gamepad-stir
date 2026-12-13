@@ -20,6 +20,10 @@ internal static class GameArt
     private const float GiveUpAfterLoaded = 60f;
     private static float loadedAt = -1f;
 
+    // "Background Seamless" exists twice: a dark olive one for the loading screen (1584 px) and the
+    // light parchment of the menus (2560 px). Only the big one is the parchment.
+    private const float ParchmentMinWidth = 2000f;
+
     public static bool Complete => Paper && Pattern && Scratches && BorderH && BorderV && Stroke;
 
     public static void Poll()
@@ -54,7 +58,11 @@ internal static class GameArt
         Sprite Find(string name) => sprites.Where(s => s != null && s.name == name && s.texture != null)
                                            .OrderByDescending(s => s.textureRect.width * s.textureRect.height)
                                            .FirstOrDefault();
-        if (!Paper) Paper = Copy(Find("Background Seamless"), 1f, 1f);
+        if (!Paper)
+        {
+            var bg = Find("Background Seamless");
+            if (bg != null && bg.textureRect.width >= ParchmentMinWidth) Paper = Copy(bg, 1f, 1f);
+        }
         if (!Pattern) Pattern = Copy(Find("Pattern Seamless"), 1f, 1f);
         if (!Scratches) Scratches = Copy(Find("MainMenu Scratches"), 1f, 1f);
         // the borders are long strips; a piece of them repeats cleanly
