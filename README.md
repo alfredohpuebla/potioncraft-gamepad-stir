@@ -19,10 +19,15 @@ control is finer than with a mouse.
 - **R3 map zoom** by levels, wrapping back to the first one.
 - **Radial menu on Select** (L2 is freed for the bellows).
 - **In-game settings panel** styled like the game's menus: open the pause menu (Start) and press Select.
+- **English / Spanish texts**, following the game's language by default.
 - **Fixes:** popups whose OK button ignored A (e.g. "chapter completed") and shop items that needed
   several presses now react on the first A press.
 
-The in-game texts (help bar and settings) are currently in **Spanish**.
+The mod's texts (help bar and settings) are in **English or Spanish**: by default they follow the game's
+language.
+
+**Full guide:** [docs/controls.md](docs/controls.md), with every button in the original game and with
+the mod, the help bar, other rooms and all settings.
 
 ## Controls in the lab
 
@@ -102,6 +107,10 @@ L1 + ←/→ pestañas del inventario · Select menú radial · Start y luego Se
 **Además:** el molido avanza a velocidad constante y hay una barra de ayuda en el laboratorio, la tienda
 y el jardín. Mientras remueves o echas agua se oculta el camino del ingrediente señalado. Arregla los
 avisos cuyo botón «Vale» no respondía a la A, y los objetos de la tienda que necesitaban varios intentos.
+
+**Guía completa:** [docs/controles.md](docs/controles.md), con todos los botones del juego y del mod,
+la barra de ayuda, otras habitaciones y los ajustes. Los textos del mod salen en español o en inglés (por
+defecto, en el idioma del juego).
 
 **Instalación:**
 1. Instala BepInEx 5 (x64) en la carpeta del juego.
